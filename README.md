@@ -24,6 +24,8 @@ For static hosting, run the build and deploy the contents of `public/`. The bund
 
 - Live canvas preview, multiple card designs, front/back layouts where available, and adjustable colors and typography.
 - Portrait uploads, image adjustments, collage placement, stickers, and decorative effects.
+- Photo position, zoom, rotation, and flips are saved independently for each design and each Collage photo. The uploaded image files are shared across designs.
+- Seven bundled job icon sets with centered artwork, plus a separate set for uploaded icons.
 - Character details, jobs, levels, interests, availability, and a local card library.
 - Lodestone text or bookmark import with local parsing.
 - PNG previews, browser-dependent video export, and ZIP import/export with images and icons.

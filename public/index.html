@@ -101,11 +101,16 @@
       <summary>Portrait</summary>
       <div class="fields">
         <div class="upload">
-          <label class="btn primary" for="file" onclick="FILE_SLOT = 0">Upload screenshot</label>
+          <label class="btn primary" id="uploadPhoto" for="file">Upload screenshot</label>
           <input type="file" id="file" accept="image/*">
           <button class="btn" id="resetImg" type="button">Reset position</button>
           <button class="btn danger" id="removeImg" type="button" disabled>Remove screenshot</button>
         </div>
+        <label class="f" id="photoTargetRow" hidden>Photo to adjust <select id="photoTarget">
+          <option value="0">Photo 1</option><option value="1">Photo 2</option>
+          <option value="2">Photo 3</option><option value="3">Photo 4</option>
+        </select></label>
+        <div class="sub">Position and zoom are saved separately for each design. In Collage, select a photo or click it on the card to adjust it.</div>
         <label class="f">Zoom <input type="range" id="zoom" min="0.3" max="3" step="0.01" value="1"></label>
         <div style="display:grid;gap:6px">
           <span style="font-size:13px;color:var(--muted)">Background behind the photo <span class="sub">(shows where the photo doesn't reach)</span></span>
@@ -171,15 +176,16 @@
         <div style="display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)">
           <strong style="font-size:14px">Job icons</strong>
           <label class="f">Icon set <select id="iconSet">
-            <option value="icon-set-1">Set 1</option>
-            <option value="icon-set-2">Set 2</option>
-            <option value="icon-set-3">Set 3</option>
-            <option value="icon-set-4">Set 4</option>
-            <option value="icon-set-5">Set 5</option>
-            <option value="icon-set-6">Set 6</option>
-            <option value="icon-set-7">Set 7</option>
+            <option value="icon-set-1">Set 1 · Parchment</option>
+            <option value="icon-set-2">Set 2 · Framed gold</option>
+            <option value="icon-set-3">Set 3 · Luminous</option>
+            <option value="icon-set-4">Set 4 · Gold outline</option>
+            <option value="icon-set-5">Set 5 · Gold glyphs</option>
+            <option value="icon-set-6">Set 6 · Color frame</option>
+            <option value="icon-set-7">Set 7 · Color tile</option>
+            <option value="custom">Uploaded icons</option>
           </select></label>
-          <div class="sub">Uploaded icons override the selected set.</div>
+          <div class="sub">Choose a bundled set or use your uploaded icons as a separate set.</div>
           <div class="sub">Add your job icons as a ZIP or individual images (file names should include the job name, e.g. “Paladin”). They’re kept in this browser and used on all your cards.</div>
           <div class="row">
             <label class="btn small primary" for="iconFiles">Add icons (ZIP or images)</label>
@@ -263,6 +269,8 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="scripts/icon-assets.js"></script>
+<script src="scripts/photo-layout.js"></script>
+<script src="scripts/icon-layout.js"></script>
 <script src="scripts/app.js"></script>
 </body>
 </html>

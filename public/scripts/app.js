@@ -60,12 +60,12 @@ const SAMPLE = () => ({
   fc:'Moonlit Lanterns', handle:'@aurelie.xiv', img:null, imgX:0, imgY:0, zoom:1,
   levels:{}, showLevels:false, lodestoneId:'',
   lookingFor:['Friends','GPose buddies'], dim:'black', dimAmt:.55,
-  jobIcons:true, iconSet:'set4', themeBg:true, anim:'off', fxTypes:[], fxAmount:1, look:{b:1,w:0,s:1}, extra:[], collage:'hero', seamless:true, copyright:true,
+  photoLayouts:{}, jobIcons:true, iconSet:'set4', themeBg:true, anim:'off', fxTypes:[], fxAmount:1, look:{b:1,w:0,s:1}, extra:[], collage:'hero', seamless:true, copyright:true,
   stickers:[{t:'sparkle', x:.045, y:.9, s:.07, r:0, c:'accent'},{t:'sparkle', x:.08, y:.84, s:.035, r:0, c:'white'}],
 });
 const BLANK = () => ({...SAMPLE(), name:'', title:'', world:'', race:'', progress:'', pronouns:'', mainJob:'', subJobs:[], styles:[], content:[], times:[], bio:'', fc:'', handle:'', levels:{}, showLevels:false, lodestoneId:'', stickers:[], headline:'', subhead:'', lookingFor:[], extra:[]});
 let S = SAMPLE();
-let IMG = null, EXTRA_IMG = [], FILE_SLOT = 0;
+let IMG = null, EXTRA_IMG = [], FILE_SLOT = 0, ACTIVE_SLOT = 0;
 async function loadAll(){ IMG = await loadImage(S.img); EXTRA_IMG = await Promise.all((S.extra||[]).map(e => e ? loadImage(e.src) : null)); }
 
 const store = {
@@ -165,7 +165,8 @@ function drawPortrait(ctx, r, clip, dark){
   ctx.save(); clip(); ctx.clip();
   if (IMG && portraitBgOf(S_render)){ ctx.fillStyle = portraitBgOf(S_render); ctx.fillRect(r.x, r.y, r.w, r.h); }
   if (IMG){
-    drawCover(ctx, IMG, r, S_render.imgX, S_render.imgY, S_render.zoom, {rot:S_render.rot, fh:S_render.flipH, fv:S_render.flipV});
+    const p = PhotoLayout.get(S_render, S_render.design);
+    drawCover(ctx, IMG, r, p.x, p.y, p.zoom, {rot:p.rot, fh:p.flipH, fv:p.flipV});
   } else {
     const g = ctx.createLinearGradient(r.x, r.y, r.x+r.w, r.y+r.h);
     g.addColorStop(0, mix(S_render.accent, dark ? '#0c1222' : '#ffffff', dark ? .55 : .55));
@@ -847,65 +848,46 @@ const DEFAULT_ICON_SET = 'icon-set-3';
 /* Icon art: https://ffxiv.gamerescape.com/wiki/Dictionary_of_Icons */
 
 const BUNDLED_ICON_SETS = {"icon-set-1":{"PLD":"PLD:4","WAR":"WAR:4","DRK":"DRK:4","GNB":"GNB:4","WHM":"WHM:4","SCH":"SCH:4","AST":"AST:4","SGE":"SGE:4","MNK":"MNK:4","DRG":"DRG:4","NIN":"NIN:4","SAM":"SAM:4","RPR":"RPR:4","VPR":"VPR:4","BRD":"BRD:4","MCH":"MCH:4","DNC":"DNC:4","BLM":"BLM:4","SMN":"SMN:4","RDM":"RDM:4","PCT":"PCT:4","BLU":"BLU:4","BST":"BST:4","CRP":"CRP:4","BSM":"BSM:4","ARM":"ARM:4","GSM":"GSM:4","LTW":"LTW:4","WVR":"WVR:4","ALC":"ALC:4","CUL":"CUL:4","MIN":"MIN:4","BTN":"BTN:4","FSH":"FSH:4"},"icon-set-2":{"PLD":"PLD:3","WAR":"WAR:3","DRK":"DRK:3","GNB":"GNB:3","WHM":"WHM:3","SCH":"SCH:3","AST":"AST:3","SGE":"SGE:3","MNK":"MNK:3","DRG":"DRG:3","NIN":"NIN:3","SAM":"SAM:3","RPR":"RPR:3","VPR":"VPR:3","BRD":"BRD:3","MCH":"MCH:3","DNC":"DNC:3","BLM":"BLM:3","SMN":"SMN:3","RDM":"RDM:3","PCT":"PCT:3","BLU":"BLU:3","BST":"BST:3","CRP":"CRP:3","BSM":"BSM:3","ARM":"ARM:3","GSM":"GSM:3","LTW":"LTW:3","WVR":"WVR:3","ALC":"ALC:3","CUL":"CUL:3","MIN":"MIN:3","BTN":"BTN:3","FSH":"FSH:3"},"icon-set-3":{"PLD":"PLD:1","WAR":"WAR:1","DRK":"DRK:1","GNB":"GNB:1","WHM":"WHM:1","SCH":"SCH:1","AST":"AST:1","SGE":"SGE:1","MNK":"MNK:1","DRG":"DRG:1","NIN":"NIN:1","SAM":"SAM:1","RPR":"RPR:1","VPR":"VPR:1","BRD":"BRD:1","MCH":"MCH:1","DNC":"DNC:1","BLM":"BLM:1","SMN":"SMN:1","RDM":"RDM:1","PCT":"PCT:1","BLU":"BLU:1","BST":"BST:1","CRP":"CRP:1","BSM":"BSM:1","ARM":"ARM:1","GSM":"GSM:1","LTW":"LTW:1","WVR":"WVR:1","ALC":"ALC:1","CUL":"CUL:1","MIN":"MIN:1","BTN":"BTN:1","FSH":"FSH:1"},"icon-set-4":{"PLD":"PLD:7","WAR":"WAR:7","DRK":"DRK:7","GNB":"GNB:7","WHM":"WHM:7","SCH":"SCH:7","AST":"AST:7","SGE":"SGE:7","MNK":"MNK:7","DRG":"DRG:7","NIN":"NIN:7","SAM":"SAM:7","RPR":"RPR:7","VPR":"VPR:7","BRD":"BRD:7","MCH":"MCH:7","DNC":"DNC:7","BLM":"BLM:7","SMN":"SMN:7","RDM":"RDM:7","PCT":"PCT:7","BLU":"BLU:7","BST":"BST:7","CRP":"CRP:8","BSM":"BSM:8","ARM":"ARM:8","GSM":"GSM:8","LTW":"LTW:8","WVR":"WVR:8","ALC":"ALC:8","CUL":"CUL:8","MIN":"MIN:8","BTN":"BTN:8","FSH":"FSH:8"},"icon-set-5":{"PLD":"PLD:8","WAR":"WAR:8","DRK":"DRK:8","GNB":"GNB:8","WHM":"WHM:8","SCH":"SCH:8","AST":"AST:8","SGE":"SGE:8","MNK":"MNK:8","DRG":"DRG:8","NIN":"NIN:8","SAM":"SAM:8","RPR":"RPR:8","VPR":"VPR:8","BRD":"BRD:8","MCH":"MCH:8","DNC":"DNC:8","BLM":"BLM:8","SMN":"SMN:8","RDM":"RDM:8","PCT":"PCT:8","BLU":"BLU:8","CRP":"CRP:9","BSM":"BSM:9","ARM":"ARM:9","GSM":"GSM:9","LTW":"LTW:9","WVR":"WVR:9","ALC":"ALC:9","CUL":"CUL:9","MIN":"MIN:9","BTN":"BTN:9","FSH":"FSH:9"},"icon-set-6":{"PLD":"PLD:10","WAR":"WAR:10","DRK":"DRK:10","GNB":"GNB:10","WHM":"WHM:10","SCH":"SCH:10","AST":"AST:10","SGE":"SGE:10","MNK":"MNK:10","DRG":"DRG:10","NIN":"NIN:10","SAM":"SAM:10","RPR":"RPR:10","VPR":"VPR:10","BRD":"BRD:10","MCH":"MCH:10","DNC":"DNC:10","BLM":"BLM:10","SMN":"SMN:10","RDM":"RDM:10","PCT":"PCT:10","BLU":"BLU:10","BST":"BST:10","CRP":"CRP:10","BSM":"BSM:10","ARM":"ARM:10","GSM":"GSM:10","LTW":"LTW:10","WVR":"WVR:10","ALC":"ALC:10","CUL":"CUL:10","MIN":"MIN:10","BTN":"BTN:10","FSH":"FSH:10"},"icon-set-7":{"PLD":"PLD:10.5","WAR":"WAR:10.5","DRK":"DRK:10.5","GNB":"GNB:10.5","WHM":"WHM:10.5","SCH":"SCH:10.5","AST":"AST:10.5","SGE":"SGE:10.5","MNK":"MNK:10.5","DRG":"DRG:10.5","NIN":"NIN:10.5","SAM":"SAM:10.5","RPR":"RPR:10.5","VPR":"VPR:10.5","BRD":"BRD:10.5","MCH":"MCH:10.5","DNC":"DNC:10.5","BLM":"BLM:10.5","SMN":"SMN:10.5","RDM":"RDM:10.5","PCT":"PCT:10.5","BLU":"BLU:10.5","CRP":"CRP:10.5","BSM":"BSM:10.5","ARM":"ARM:10.5","GSM":"GSM:10.5","LTW":"LTW:10.5","WVR":"WVR:10.5","ALC":"ALC:10.5","CUL":"CUL:10.5","MIN":"MIN:10.5","BTN":"BTN:10.5","FSH":"FSH:10.5"}};
-let JOB_ICON = {}, ICON_SRC = {};
-const MAIN_JOB_ICON_CACHE = new Map();
-function normalizeIconSet(value){ if(BUNDLED_ICON_SETS[value]) return value; const legacy={set2:'icon-set-1',set3:'icon-set-2',set4:'icon-set-3',set5:'icon-set-4',set9:'icon-set-5',set10:'icon-set-6',set10large:'icon-set-7',set11:DEFAULT_ICON_SET}; return legacy[value] || DEFAULT_ICON_SET; }
-async function loadIcons(){ S.iconSet=normalizeIconSet(S.iconSet); const set=BUNDLED_ICON_SETS[S.iconSet] || {}, fallback={...BUNDLED_ICON_SETS['icon-set-1'],...BUNDLED_ICON_SETS[DEFAULT_ICON_SET]}; ICON_SRC = Object.fromEntries(Object.entries({...fallback,...set}).map(([job,key]) => [job,BUNDLED_ICON_ASSETS[key]]).filter(([,src]) => src)); Object.assign(ICON_SRC, store.get('aethercard.icons', {}) || {}); JOB_ICON = {}; MAIN_JOB_ICON_CACHE.clear();
-  await Promise.all(Object.entries(ICON_SRC).map(async ([a,src]) => { const im = await loadImage(src); if (im) JOB_ICON[a] = im; })); }
+let JOB_ICON = {}, ICON_SRC = {}, iconLoadVersion = 0;
+const iconLoads = new Map(), iconOffsets = new WeakMap();
+function normalizeIconSet(value){
+  if (value === 'custom' || BUNDLED_ICON_SETS[value]) return value;
+  const legacy={set2:'icon-set-1',set3:'icon-set-2',set4:'icon-set-3',set5:'icon-set-4',set9:'icon-set-5',set10:'icon-set-6',set10large:'icon-set-7',set11:DEFAULT_ICON_SET};
+  return legacy[value] || DEFAULT_ICON_SET;
+}
+function loadIconImage(src){
+  if (!iconLoads.has(src)) iconLoads.set(src, loadImage(src));
+  return iconLoads.get(src);
+}
+async function loadIcons(){
+  const version = ++iconLoadVersion;
+  S.iconSet = normalizeIconSet(S.iconSet);
+  const sources = IconLayout.sources(S.iconSet, BUNDLED_ICON_SETS, BUNDLED_ICON_ASSETS, store.get('aethercard.icons', {}) || {});
+  const loaded = await Promise.all(Object.entries(sources).map(async ([job,src]) => [job, await loadIconImage(src)]));
+  if (version !== iconLoadVersion) return false;
+  ICON_SRC = sources;
+  JOB_ICON = Object.fromEntries(loaded.filter(([,im]) => im));
+  return true;
+}
 const hasIcon = a => !!JOB_ICON[a];
-function sharpenMainJobIcon(abbr, image){
-  const key = `${S_render.iconSet}:${abbr}`;
-  if (MAIN_JOB_ICON_CACHE.has(key)) return MAIN_JOB_ICON_CACHE.get(key);
-  const canvas = document.createElement('canvas');
-  canvas.width = image.naturalWidth || image.width; canvas.height = image.naturalHeight || image.height;
-  const sharpened = canvas.getContext('2d', {willReadFrequently:true});
-  sharpened.drawImage(image, 0, 0);
-  const data = sharpened.getImageData(0, 0, canvas.width, canvas.height), src = data.data, dst = new Uint8ClampedArray(src);
-  const weights = [1,2,1,2,4,2,1,2,1];
-  for (let y = 1; y < canvas.height - 1; y++) for (let x = 1; x < canvas.width - 1; x++) {
-    const i = (y * canvas.width + x) * 4;
-    if (src[i + 3] < 8) continue;
-    let total = 0, sums = [0,0,0], n = 0;
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++, n++) {
-      const j = ((y + dy) * canvas.width + x + dx) * 4, weight = weights[n] * src[j + 3] / 255;
-      total += weight;
-      for (let c = 0; c < 3; c++) sums[c] += src[j + c] * weight;
-    }
-    if (!total) continue;
-    for (let c = 0; c < 3; c++) {
-      const delta = Math.max(-56, Math.min(56, src[i + c] - sums[c] / total));
-      dst[i + c] = src[i + c] + 1.9 * delta;
-    }
+function drawAlignedIcon(ctx, im, cx, cy, size){
+  const width = im.naturalWidth || im.width, height = im.naturalHeight || im.height;
+  if (!width || !height) return false;
+  if (!iconOffsets.has(im)){
+    let offset = {x:0,y:0};
+    try {
+      const canvas = document.createElement('canvas'); canvas.width=width; canvas.height=height;
+      const ctx2 = canvas.getContext('2d', {willReadFrequently:true}); ctx2.drawImage(im,0,0);
+      offset = IconLayout.bounds(ctx2.getImageData(0,0,width,height).data, width, height);
+    } catch {}
+    iconOffsets.set(im, offset);
   }
-  data.data.set(dst); sharpened.putImageData(data, 0, 0);
-  MAIN_JOB_ICON_CACHE.set(key, canvas);
-  return canvas;
+  const offset = iconOffsets.get(im), scale = size / Math.max(width,height);
+  ctx.drawImage(im, cx-width*scale/2+offset.x*scale, cy-height*scale/2+offset.y*scale, width*scale, height*scale);
+  return true;
 }
-const ICON_VISIBLE_OFFSET_CACHE = new WeakMap();
-function iconVisibleVerticalOffset(im, scale){
-  if (!ICON_VISIBLE_OFFSET_CACHE.has(im)){
-    let offset=0;
-    try{
-      const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,c=document.createElement('canvas');
-      c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,w,h);
-      const pixels=x.getImageData(0,0,w,h).data;let top=h,bottom=-1;
-      for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++)if(pixels[(y*w+xx)*4+3]>16){top=Math.min(top,y);bottom=Math.max(bottom,y);}
-      if(bottom>=top)offset=(h-1-top-bottom)/2;
-    }catch{}
-    ICON_VISIBLE_OFFSET_CACHE.set(im,offset);
-  }
-  return ICON_VISIBLE_OFFSET_CACHE.get(im)*scale;
-}
-function drawJobIcon(ctx, a, cx, cy, size){
-  let im = JOB_ICON[a]; if (!im) return false;
-  if (a === S_render.mainJob && ['icon-set-3','icon-set-5'].includes(S_render.iconSet)) im = sharpenMainJobIcon(a, im);
-  const sc = size / Math.max(im.width, im.height), w = im.width*sc, h = im.height*sc;
-  const set4Key=BUNDLED_ICON_SETS['icon-set-4']?.[a], set3Key=BUNDLED_ICON_SETS['icon-set-3']?.[a], set5Key=BUNDLED_ICON_SETS['icon-set-5']?.[a];
-  const alignSet4=S_render.iconSet==='icon-set-4'&&set4Key&&ICON_SRC[a]===BUNDLED_ICON_ASSETS[set4Key];
-  const alignSet3=S_render.iconSet==='icon-set-3'&&set3Key&&ICON_SRC[a]===BUNDLED_ICON_ASSETS[set3Key];
-  const alignSet5=S_render.iconSet==='icon-set-5'&&set5Key&&ICON_SRC[a]===BUNDLED_ICON_ASSETS[set5Key];
-  const yOffset=(alignSet4||alignSet3?iconVisibleVerticalOffset(im,sc)+size*(alignSet3 ? .09 : .12):0)+(alignSet5?size*.04:0);
-  ctx.drawImage(im, cx - w/2, cy - h/2 + yOffset, w, h); return true;
+function drawJobIcon(ctx, job, cx, cy, size){
+  return JOB_ICON[job] ? drawAlignedIcon(ctx, JOB_ICON[job], cx, cy, size) : false;
 }
 function jobDisc(ctx, s, abbr, cx, cy, r){
   const j = JOB[abbr], rc = ROLES[j.role].c;
@@ -927,7 +909,10 @@ function collageCells(s){
   return (COLLAGE[s.collage] || COLLAGE.hero).map(c => ({x:R.x + c.x*R.w + g, y:R.y + c.y*R.h + g, w:c.w*R.w - g*2, h:c.h*R.h - g*2, e:c.e}));
 }
 const slotImg = i => i === 0 ? IMG : EXTRA_IMG[i-1];
-const slotPos = (s,i) => i === 0 ? {x:s.imgX, y:s.imgY, z:s.zoom, tr:{rot:s.rot, fh:s.flipH, fv:s.flipV}} : {x:((s.extra||[])[i-1]||{}).x||0, y:((s.extra||[])[i-1]||{}).y||0, z:1};
+const slotPos = (s,i) => {
+  const p = PhotoLayout.get(s, 'collage', i);
+  return {x:p.x, y:p.y, z:p.zoom, tr:{rot:p.rot, fh:p.flipH, fv:p.flipV}};
+};
 function cellFill(ctx, im, r, pos, i, A){
   if (im){ const bg = portraitBgOf(S_render); if (bg){ ctx.fillStyle = bg; ctx.fillRect(r.x, r.y, r.w, r.h); } return drawCover(ctx, im, r, pos.x, pos.y, pos.z, pos.tr); }
   ctx.fillStyle = mix(A,'#ffffff',.72); ctx.fillRect(r.x, r.y, r.w, r.h);
@@ -1017,7 +1002,7 @@ let raf = 0, thumbTimer = 0, SEL = -1, SIDE = 'front';
 function syncSides(){ const b = !!DESIGNS[S.design].back; if (!b) SIDE = 'front'; $('sides').classList.toggle('on', b); $('sides').querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x.dataset.side === SIDE)); }
 $('sides').querySelectorAll('.chip').forEach(x => x.onclick = () => { SIDE = x.dataset.side; SEL = -1; syncToolbar(); syncSides(); update(); });
 function update(){
-  $('removeImg').disabled = !S.img;
+  $('removeImg').disabled = !photoSource(activePhotoSlot());
   cancelAnimationFrame(raf);
   raf = requestAnimationFrame(() => paintPreview());
   clearTimeout(thumbTimer); thumbTimer = setTimeout(drawThumbs, 300);
@@ -1038,10 +1023,10 @@ const designsEl = $('designs');
 for (const key in DESIGNS){
   const b = document.createElement('button'); b.type = 'button'; b.className = 'design'; b.setAttribute('role','radio'); b.dataset.k = key;
   b.innerHTML = `<canvas></canvas><span>${DESIGNS[key].label}</span>`;
-  b.onclick = () => { S.design = key; syncDesign(); update(); };
+  b.onclick = () => { S.design = key; ACTIVE_SLOT = 0; syncDesign(); update(); };
   designsEl.append(b);
 }
-function syncDesign(){ syncSides(); syncSwap(); designsEl.querySelectorAll('.design').forEach(b => b.setAttribute('aria-checked', b.dataset.k === S.design)); }
+function syncDesign(){ syncSides(); syncSwap(); syncPhotoControls(); designsEl.querySelectorAll('.design').forEach(b => b.setAttribute('aria-checked', b.dataset.k === S.design)); }
 function drawThumbs(){
   designsEl.querySelectorAll('.design').forEach(b => { const c = b.querySelector('canvas'); const d = DESIGNS[b.dataset.k]; renderTo(c, {...S, design:b.dataset.k}, 150/d.W * (d.H > d.W ? 0.62 : 1)); });
 }
@@ -1089,6 +1074,30 @@ function syncChips(){
   tg.querySelectorAll('.chip').forEach(b => { const on = S.times.includes(b.dataset.v); b.setAttribute('aria-pressed', on); b.style.color = on ? '' : 'transparent'; });
 }
 
+// Placement is independent for every design and every collage photo.
+function hydrateCard(raw){
+  const card = {...BLANK(), ...raw};
+  if (!Object.hasOwn(raw, 'photoLayouts')) delete card.photoLayouts;
+  return PhotoLayout.migrate(card, Object.keys(DESIGNS));
+}
+function activePhotoSlot(){ return S.design === 'collage' ? ACTIVE_SLOT : 0; }
+function photoSource(slot){ return slot === 0 ? S.img : S.extra?.[slot-1]?.src; }
+function syncPhotoControls(){
+  const collage = S.design === 'collage';
+  const count = collage ? (COLLAGE[S.collage] || COLLAGE.hero).length : 1;
+  if (ACTIVE_SLOT >= count || !collage) ACTIVE_SLOT = 0;
+  $('photoTargetRow').hidden = !collage;
+  $('photoTarget').value = String(ACTIVE_SLOT);
+  [...$('photoTarget').options].forEach(o => { o.hidden = o.disabled = Number(o.value) >= count; });
+  const p = PhotoLayout.get(S, S.design, activePhotoSlot());
+  $('zoom').value = p.zoom; $('rot').value = p.rot; $('rotOut').textContent = p.rot + '°';
+  $('flipH').setAttribute('aria-pressed', p.flipH); $('flipV').setAttribute('aria-pressed', p.flipV);
+  $('removeImg').disabled = !photoSource(activePhotoSlot());
+  $('uploadPhoto').textContent = collage ? 'Upload selected photo' : 'Upload screenshot';
+}
+$('photoTarget').onchange = e => { ACTIVE_SLOT = Number(e.target.value); syncPhotoControls(); };
+$('uploadPhoto').onclick = () => { FILE_SLOT = activePhotoSlot(); };
+
 // Text inputs
 const TEXT = ['name','title','bio','fc','handle'];
 $('dimTabs').querySelectorAll('.chip').forEach(b => b.onclick = () => { S.dim = b.dataset.dim; syncChips(); update(); });
@@ -1118,7 +1127,10 @@ $('animTabs').querySelectorAll('.chip').forEach(b => b.onclick = () => { S.anim 
 $('fxAmount').oninput = e => { S.fxAmount = +e.target.value; update(); };
 $('progress').addEventListener('change', syncAnim);
 $('jobIcons').onchange = e => { S.jobIcons = e.target.checked; update(); };
-$('iconSet').onchange = async e => { S.iconSet = e.target.value; await loadIcons(); renderPickerIcons(); update(); };
+$('iconSet').onchange = async e => {
+  S.iconSet = e.target.value;
+  if (await loadIcons()){ renderPickerIcons(); update(); }
+};
 ['world','progress','mainJob','font'].forEach(k => $(k).addEventListener('change', e => { S[k] = e.target.value; if(k==='mainJob') syncChips(); update(); }));
 
 function syncForm(){
@@ -1133,10 +1145,8 @@ function syncForm(){
   $('lookB').value = S.look.b ?? 1; $('lookW').value = S.look.w ?? 0; $('lookS').value = S.look.s ?? 1;
   $('lookC').value = S.look.c ?? 1; $('lookBlur').value = S.look.blur ?? 0; $('lookV').value = S.look.v ?? 0;
   $('presets').querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', (S.look.p || 'none') === b.dataset.p));
-  $('rot').value = S.rot || 0; $('rotOut').textContent = (S.rot || 0) + '°';
-  $('flipH').setAttribute('aria-pressed', !!S.flipH); $('flipV').setAttribute('aria-pressed', !!S.flipV);
   $('seamless').checked = S.seamless !== false; $('copyright').checked = S.copyright !== false; renderSlots();
-  $('zoom').value = S.zoom || 1; syncPbg(); $('dimAmt').value = S.dimAmt ?? .55; S.lookingFor = S.lookingFor || []; $('showLevels').checked = !!S.showLevels; if (S.lodestoneId && !$('lsId').value) { $('lsId').value = S.lodestoneId; lsLink(); }
+  syncPhotoControls(); syncPbg(); $('dimAmt').value = S.dimAmt ?? .55; S.lookingFor = S.lookingFor || []; $('showLevels').checked = !!S.showLevels; if (S.lodestoneId && !$('lsId').value) { $('lsId').value = S.lodestoneId; lsLink(); }
   SEL = -1; syncToolbar();
   syncDesign(); syncAccent(); syncChips();
 }
@@ -1149,14 +1159,17 @@ async function setImageFromFile(file, slot=0){
   if (!ok) toast('Couldn’t read that image. Try a PNG or JPG.');
 }
 async function setImageFromSrc(src, slot=0){
+  const design = S.design;
   const im = await loadImage(src); if (!im) return false;
   const max = slot ? 1200 : 1600, sc = Math.min(1, max / Math.max(im.width, im.height));
   const c = document.createElement('canvas'); c.width = Math.round(im.width*sc); c.height = Math.round(im.height*sc);
   c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
   const data = c.toDataURL('image/jpeg', slot ? .86 : .9);
-  if (slot){ S.extra = S.extra || []; S.extra[slot-1] = {src:data, x:0, y:0}; EXTRA_IMG[slot-1] = await loadImage(data); renderSlots(); update(); return true; }
-  S.img = data; S.imgX = 0; S.imgY = 0; S.zoom = 1; S.rot = 0; S.flipH = false; S.flipV = false; $('zoom').value = 1; $('rot').value = 0; $('rotOut').textContent = '0°';
-  IMG = await loadImage(S.img); update(); return true;
+  const decoded = await loadImage(data); if (!decoded) return false;
+  PhotoLayout.reset(S, design, slot);
+  if (slot){ S.extra = S.extra || []; S.extra[slot-1] = {src:data}; EXTRA_IMG[slot-1] = decoded; renderSlots(); }
+  else { S.img = data; IMG = decoded; }
+  syncPhotoControls(); update(); return true;
 }
 $('file').onchange = e => { const slot = FILE_SLOT; FILE_SLOT = 0; setImageFromFile(e.target.files[0], slot); e.target.value = ''; };
 function pickFile(slot){ FILE_SLOT = slot; $('file').click(); }
@@ -1174,30 +1187,40 @@ function renderSlots(){
   }
   $('collageTabs').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', (S.collage||'hero') === c.dataset.c));
 }
-$('collageTabs').querySelectorAll('.chip').forEach(c => c.onclick = () => { S.collage = c.dataset.c; if (S.design !== 'collage'){ S.design = 'collage'; syncDesign(); } renderSlots(); update(); });
+$('collageTabs').querySelectorAll('.chip').forEach(c => c.onclick = () => { S.collage = c.dataset.c; if (S.design !== 'collage'){ S.design = 'collage'; ACTIVE_SLOT = 0; } syncDesign(); renderSlots(); update(); });
 $('seamless').onchange = e => { S.seamless = e.target.checked; update(); };
 $('copyright').onchange = e => { S.copyright = e.target.checked; update(); };
 const lookIn = (id, k) => $(id).oninput = e => { S.look = {...(S.look||{b:1,w:0,s:1}), [k]:+e.target.value}; update(); };
 lookIn('lookB','b'); lookIn('lookW','w'); lookIn('lookS','s'); lookIn('lookC','c'); lookIn('lookBlur','blur'); lookIn('lookV','v');
 $('presets').querySelectorAll('.chip').forEach(b => b.onclick = () => { S.look = {...(S.look||{}), p:b.dataset.p}; syncForm(); update(); });
-const setRot = v => { v = ((Math.round(v) + 540) % 360) - 180; S.rot = v; $('rot').value = v; $('rotOut').textContent = v + '°'; update(); };
+function editPhoto(patch){
+  PhotoLayout.set(S, S.design, activePhotoSlot(), patch);
+  syncPhotoControls(); update();
+}
+const setRot = v => editPhoto({rot:((Math.round(v) + 540) % 360) - 180});
 $('rot').oninput = e => setRot(+e.target.value);
-$('rotL').onclick = () => setRot((S.rot||0) - 90); $('rotR').onclick = () => setRot((S.rot||0) + 90);
-$('flipH').onclick = () => { S.flipH = !S.flipH; syncForm(); update(); };
-$('flipV').onclick = () => { S.flipV = !S.flipV; syncForm(); update(); };
+$('rotL').onclick = () => setRot(PhotoLayout.get(S, S.design, activePhotoSlot()).rot - 90);
+$('rotR').onclick = () => setRot(PhotoLayout.get(S, S.design, activePhotoSlot()).rot + 90);
+$('flipH').onclick = () => editPhoto({flipH:!PhotoLayout.get(S, S.design, activePhotoSlot()).flipH});
+$('flipV').onclick = () => editPhoto({flipV:!PhotoLayout.get(S, S.design, activePhotoSlot()).flipV});
+$('zoom').oninput = e => editPhoto({zoom:+e.target.value});
 $('resetLook').onclick = () => { S.look = {b:1,w:0,s:1,c:1,blur:0,v:0,p:'none'}; syncForm(); update(); };
-$('zoom').oninput = e => { S.zoom = +e.target.value; update(); };
 function syncPbg(){ const v = S.portraitBg || '', custom = /^#/.test(v) && !['#000000','#ffffff'].includes(v);
   $('pbgRow').querySelectorAll('[data-pbg]').forEach(b => { const on = b.dataset.pbg === v; b.setAttribute(b.classList.contains('chip') ? 'aria-pressed' : 'aria-checked', on); });
   $('pbgPick').setAttribute('aria-checked', custom); $('pbgPick').style.boxShadow = custom ? '0 0 0 2px var(--ink)' : ''; if (custom) $('pbgPick').querySelector('input').value = v; }
 $('pbgRow').querySelectorAll('[data-pbg]').forEach(b => b.onclick = () => { S.portraitBg = b.dataset.pbg; syncPbg(); update(); });
 $('pbgPick').querySelector('input').oninput = e => { S.portraitBg = e.target.value; syncPbg(); update(); };
-$('resetImg').onclick = () => { S.imgX = 0; S.imgY = 0; S.zoom = 1; S.rot = 0; S.flipH = false; S.flipV = false; syncForm(); update(); };
-$('removeImg').onclick = () => { S.img = null; IMG = null; S.imgX = 0; S.imgY = 0; S.zoom = 1; S.rot = 0; S.flipH = false; S.flipV = false; syncForm(); update(); };
+$('resetImg').onclick = () => { PhotoLayout.reset(S, S.design, activePhotoSlot()); syncPhotoControls(); update(); };
+$('removeImg').onclick = () => {
+  const slot = activePhotoSlot();
+  if (slot) { S.extra[slot-1] = null; EXTRA_IMG[slot-1] = null; renderSlots(); }
+  else { S.img = null; IMG = null; }
+  PhotoLayout.reset(S, S.design, slot); syncPhotoControls(); update();
+};
 const stage = $('stage');
 ['dragenter','dragover'].forEach(ev => stage.addEventListener(ev, e => { e.preventDefault(); stage.classList.add('drop-on'); }));
 ['dragleave','drop'].forEach(ev => stage.addEventListener(ev, e => { e.preventDefault(); stage.classList.remove('drop-on'); }));
-stage.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) setImageFromFile(f); });
+stage.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) setImageFromFile(f, activePhotoSlot()); });
 
 // Pointer: drag stickers, otherwise pan the screenshot; wheel zooms
 let drag = null;
@@ -1229,12 +1252,15 @@ preview.addEventListener('pointerdown', e => {
     if (DESIGNS[S.design].cells){
       const cells = collageCells(S), ci = cells.findIndex(c => pt.x >= c.x && pt.x <= c.x + c.w && pt.y >= c.y && pt.y <= c.y + c.h);
       if (ci < 0) return;
+      ACTIVE_SLOT = ci; syncPhotoControls();
       if (!slotImg(ci)){ pickFile(ci); return; }
-      const ps = slotPos(S, ci); drag = {mode:'cell', ci, x:e.clientX, y:e.clientY, ix:ps.x, iy:ps.y, cw:cells[ci].w, ch:cells[ci].h};
+      const ps = PhotoLayout.get(S, 'collage', ci);
+      drag = {mode:'photo', design:S.design, slot:ci, x:e.clientX, y:e.clientY, ix:ps.x, iy:ps.y, cw:cells[ci].w, ch:cells[ci].h};
       preview.setPointerCapture(e.pointerId); preview.classList.add('dragging'); return;
     }
     if (!IMG){ pickFile(0); return; }
-    drag = {mode:'img', x:e.clientX, y:e.clientY, ix:S.imgX, iy:S.imgY};
+    const ps = PhotoLayout.get(S, S.design), p = DESIGNS[S.design].portrait;
+    drag = {mode:'photo', design:S.design, slot:0, x:e.clientX, y:e.clientY, ix:ps.x, iy:ps.y, cw:p.w, ch:p.h};
   }
   preview.setPointerCapture(e.pointerId); preview.classList.add('dragging');
 });
@@ -1243,9 +1269,9 @@ preview.addEventListener('pointermove', e => {
   const d = DESIGNS[S.design], k = d.W / preview.getBoundingClientRect().width;
   const dx = (e.clientX - drag.x) * k, dy = (e.clientY - drag.y) * k;
   if (drag.mode === 'stk'){ const st = S.stickers[SEL]; st.x = Math.min(1, Math.max(0, drag.sx + dx/d.W)); st.y = Math.min(1, Math.max(0, drag.sy + dy/d.H)); }
-  else if (drag.mode === 'cell'){ const nx = drag.ix + dx / drag.cw, ny = drag.iy + dy / drag.ch;
-    if (drag.ci === 0){ S.imgX = nx; S.imgY = ny; } else { S.extra[drag.ci-1].x = nx; S.extra[drag.ci-1].y = ny; } }
-  else { const p = d.portrait; S.imgX = drag.ix + dx / p.w; S.imgY = drag.iy + dy / p.h; }
+  else if (drag.mode === 'photo'){
+    PhotoLayout.set(S, drag.design, drag.slot, {x:drag.ix + dx/drag.cw, y:drag.iy + dy/drag.ch});
+  }
   cancelAnimationFrame(raf); raf = requestAnimationFrame(() => paintPreview());
 });
 const endDrag = () => { if (drag){ drag = null; preview.classList.remove('dragging'); update(); } };
@@ -1253,7 +1279,15 @@ preview.addEventListener('pointerup', endDrag); preview.addEventListener('pointe
 preview.addEventListener('wheel', e => {
   e.preventDefault();
   if (SEL >= 0){ const st = S.stickers[SEL]; st.s = Math.min(.6, Math.max(.03, st.s * (e.deltaY < 0 ? 1.06 : .94))); update(); return; }
-  if (!IMG) return; S.zoom = Math.min(3, Math.max(.3, (S.zoom||1) - e.deltaY*0.0015)); $('zoom').value = S.zoom; update();
+  if (S.design === 'collage'){
+    const pt = cardPoint(e), cells = collageCells(S);
+    const ci = cells.findIndex(c => pt.x >= c.x && pt.x <= c.x+c.w && pt.y >= c.y && pt.y <= c.y+c.h);
+    if (ci < 0) return;
+    ACTIVE_SLOT = ci; syncPhotoControls();
+  }
+  if (!photoSource(activePhotoSlot())) return;
+  const p = PhotoLayout.get(S, S.design, activePhotoSlot());
+  editPhoto({zoom:Math.min(3, Math.max(.3, p.zoom - e.deltaY*0.0015))});
 }, {passive:false});
 
 // Sticker palette + toolbar
@@ -1472,16 +1506,34 @@ $('iconFiles').onchange = async e => {
     const next = {...ICON_SRC};
     for (const a of found){ const d = await toIconData(await best[a].getBlob()); if (d) next[a] = d; }
     if (!store.set('aethercard.icons', {...store.get('aethercard.icons', {}), ...Object.fromEntries(found.map(a => [a,next[a]]))})){ iconStatus('Your browser storage is full. Delete a saved card and try again.', 'err'); return; }
+    S.iconSet = 'custom'; $('iconSet').value = 'custom';
     await loadIcons(); S.jobIcons = true; $('jobIcons').checked = true; renderPickerIcons(); update();
     const missing = JOBS.filter(j => !JOB_ICON[j[0]]).map(j => j[1]);
     iconStatus(`Added ${found.length} job icons.` + (missing.length ? ` Still using letters for: ${missing.join(', ')}.` : ''), 'ok');
   } catch (err){ iconStatus('Couldn’t read those files. Try the Fan Kit ZIP again, or pick the icon images directly.', 'err'); }
 };
-$('iconClear').onclick = async () => { if (!Object.keys(store.get('aethercard.icons', {})).length) return; if (!confirm('Remove imported icon overrides?')) return; store.set('aethercard.icons', {}); await loadIcons(); renderPickerIcons(); update(); iconStatus('Imported overrides removed. Bundled icons are still available.'); };
+$('iconClear').onclick = async () => {
+  if (!Object.keys(store.get('aethercard.icons', {})).length) return;
+  if (!confirm('Remove imported icon overrides?')) return;
+  store.set('aethercard.icons', {});
+  if (S.iconSet === 'custom') S.iconSet = DEFAULT_ICON_SET;
+  $('iconSet').value = S.iconSet;
+  await loadIcons(); renderPickerIcons(); update();
+  iconStatus('Uploaded icons removed. Bundled sets remain available.');
+};
 function renderPickerIcons(){
-  subEl.querySelectorAll('.chip.job').forEach(b => { b.textContent = ''; const src = ICON_SRC[b.dataset.j];
-    if (src && JOB_ICON[b.dataset.j]){ const im = document.createElement('img'); im.src = src; im.alt = ''; b.append(im); } b.append(b.dataset.label); });
-  const n = Object.keys(JOB_ICON).length; if (n && !$('iconStatus').textContent) iconStatus(`${n} official job icons loaded.`, 'ok');
+  subEl.querySelectorAll('.chip.job').forEach(b => {
+    b.textContent = ''; const im = JOB_ICON[b.dataset.j];
+    if (im){
+      const canvas = document.createElement('canvas'); canvas.width = canvas.height = 40;
+      canvas.setAttribute('aria-hidden', 'true');
+      drawAlignedIcon(canvas.getContext('2d'), im, 20, 20, 38);
+      b.append(canvas);
+    }
+    b.append(b.dataset.label);
+  });
+  const n = Object.keys(JOB_ICON).length;
+  if (n && !$('iconStatus').textContent) iconStatus(`${n} job icons loaded.`, 'ok');
 }
 
 // Library
@@ -1505,7 +1557,7 @@ function openLib(){
     f.innerHTML = `<img alt=""><figcaption><div class="nm"></div><div class="sub"></div><div class="row"><button class="btn small primary" data-a="open">Open</button><button class="btn small" data-a="dup">Duplicate</button><button class="btn small danger" data-a="del">Delete</button></div></figcaption>`;
     f.querySelector('img').src = c.thumb; f.querySelector('.nm').textContent = c.name || 'Untitled';
     f.querySelector('.sub').textContent = `${DESIGNS[c.design]?.label || ''}${c.id === S.id ? ' — editing now' : ''}`;
-    const open = async (copy) => { const {thumb:_, saved:__, ...st} = c; S = {...BLANK(), ...st}; if (copy){ S.id = null; S.name = (S.name||'Untitled') + ' (copy)'; } await loadAll(); syncForm(); update(); $('libDialog').close(); toast(copy ? 'Duplicated — save to keep it' : 'Card opened'); };
+    const open = async (copy) => { const {thumb:_, saved:__, ...st} = c; S = hydrateCard(st); ACTIVE_SLOT = 0; if (copy){ S.id = null; S.name = (S.name||'Untitled') + ' (copy)'; } await loadAll(); await loadIcons(); renderPickerIcons(); syncForm(); update(); $('libDialog').close(); toast(copy ? 'Duplicated — save to keep it' : 'Card opened'); };
     f.querySelector('img').onclick = () => open(false);
     f.querySelector('[data-a=open]').onclick = () => open(false);
     f.querySelector('[data-a=dup]').onclick = () => open(true);
@@ -1516,8 +1568,8 @@ function openLib(){
 }
 $('btnLibrary').onclick = openLib;
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
-$('btnNew').onclick = () => { S = {...BLANK(), design:S.design, accent:S.accent, font:S.font}; IMG = null; EXTRA_IMG = []; syncForm(); update(); toast('New blank card'); };
-$('btnClear').onclick = () => { S = {...BLANK(), id:S.id, stickers:S.stickers, design:S.design, accent:S.accent, font:S.font, img:S.img, imgX:S.imgX, imgY:S.imgY, zoom:S.zoom, extra:S.extra, look:S.look, collage:S.collage, seamless:S.seamless, copyright:S.copyright}; syncForm(); update(); };
+$('btnNew').onclick = () => { S = {...BLANK(), design:S.design, accent:S.accent, font:S.font, iconSet:S.iconSet}; IMG = null; EXTRA_IMG = []; syncForm(); update(); toast('New blank card'); };
+$('btnClear').onclick = () => { S = {...BLANK(), id:S.id, stickers:S.stickers, design:S.design, accent:S.accent, font:S.font, img:S.img, extra:S.extra, photoLayouts:S.photoLayouts, iconSet:S.iconSet, look:S.look, collage:S.collage, seamless:S.seamless, copyright:S.copyright}; syncForm(); update(); };
 
 // Export
 let DL = null;
@@ -1598,7 +1650,7 @@ $('btnZipSave').onclick = async () => {
     card.extra = (S.extra || []).map((e, i) => {
       const d = e && splitDataURL(e.src); if (!d){ assets.extra.push(null); return null; }
       const path = `assets/photo-${i+2}.${d.ext}`; zip.file(path, d.b64, {base64:true}); assets.extra.push(path);
-      return {x:e.x || 0, y:e.y || 0};
+      return {};
     });
     for (const j of new Set([S.mainJob, ...(S.subJobs || [])].filter(Boolean))){
       const d = splitDataURL(await imageSourceAsDataUrl(ICON_SRC[j])); if (d){ const path = `icons/${j}.${d.ext}`; zip.file(path, d.b64, {base64:true}); assets.icons[j] = path; }
@@ -1613,7 +1665,7 @@ $('btnZipSave').onclick = async () => {
     const blob = await zip.generateAsync({type:'blob', compression:'DEFLATE'});
     const base = ((S.name || 'character').replace(/[^\p{L}\p{N}'\- ]/gu,'').trim().replace(/\s+/g,'-') || 'character');
     if (await saveFile(`${base}-aethercard.zip`, blob)) toast('Card saved as ZIP');
-  } catch (e){ toast('Couldn’t create the ZIP. Please try again.'); }
+  } catch (e){ console.error('Card ZIP export failed', e); toast('Couldn’t create the ZIP. Please try again.'); }
   btn.disabled = false; btn.textContent = 'Save as ZIP';
 };
 $('zipIn').onchange = async e => {
@@ -1628,16 +1680,16 @@ $('zipIn').onchange = async e => {
     const readImg = async path => { if (!path) return null; const z = zip.file(root + path); if (!z) return null;
       const ext = path.split('.').pop().toLowerCase(); return `data:${EXT_MIME[ext] || 'image/png'};base64,` + await z.async('base64'); };
     const A = pkg.assets || {}, card = pkg.card;
-    const next = {...BLANK(), ...card, id:null};
+    const next = hydrateCard({...card, id:null});
     next.img = await readImg(A.portrait);
     next.extra = [];
-    for (let i = 0; i < 3; i++){ const src = await readImg((A.extra || [])[i]); const pos = (card.extra || [])[i] || {}; next.extra[i] = src ? {src, x:pos.x || 0, y:pos.y || 0} : null; }
+    for (let i = 0; i < 3; i++){ const src = await readImg((A.extra || [])[i]); next.extra[i] = src ? {src} : null; }
     if (!DESIGNS[next.design]) next.design = 'aetheryte';
     let addedIcons = 0;
     const icons = {...(store.get('aethercard.icons', {}) || {})};
     for (const [j, path] of Object.entries(A.icons || {})){ if (!JOB[j]) continue; const d = await readImg(path); if (d){ icons[j] = d; addedIcons++; } }
-    if (addedIcons) store.set('aethercard.icons', icons);
-    S = next; SIDE = 'front'; SEL = -1;
+    if (addedIcons && next.iconSet === 'custom') store.set('aethercard.icons', icons);
+    S = next; SIDE = 'front'; SEL = -1; ACTIVE_SLOT = 0;
     await loadAll(); await loadIcons(); renderPickerIcons(); syncForm(); update();
     const missing = [!next.img && A.portrait ? 'portrait' : ''].filter(Boolean);
     toast(`Card loaded${addedIcons ? ` with ${addedIcons} job icons` : ''}${missing.length ? ' (some images were missing)' : ''}. Press Save card to keep it in My cards.`);
@@ -1650,7 +1702,7 @@ let tt = 0; function toast(m){ const t = $('toast'); t.textContent = m; t.classL
 // Boot
 (async () => {
   const draft = store.get('aethercard.draft', null);
-  if (draft) S = {...BLANK(), ...draft};
+  if (draft) S = hydrateCard(draft);
   if (!DESIGNS[S.design]) S.design = 'aetheryte';
   await loadAll(); await loadIcons(); renderPickerIcons();
   syncForm(); libCount(); update();
