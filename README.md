@@ -1,0 +1,53 @@
+# Aethercard
+
+A browser-based Final Fantasy XIV character card editor, organized from the supplied standalone HTML. Create cards with themed layouts, portraits, job icons, stickers, and character details. Preview the canvas live and export images, video where supported, or portable card ZIPs.
+
+## Run locally
+
+Use Node.js 20 or later and npm. No package installation is required.
+
+```sh
+npm start
+```
+
+Open [http://127.0.0.1:8080](http://127.0.0.1:8080). Set `PORT` to change the port. The app needs an HTTP server because it loads local icon files and the ZIP library.
+
+## Project commands
+
+- `npm run build` verifies the bundled JSZip browser distribution and license.
+- `npm test` checks script syntax, the icon files, and entry-point references.
+- `npm start` checks the bundled vendor assets and serves the app locally.
+
+For static hosting, run the build and deploy the contents of `public/`. The bundled vendor files are included in the repository.
+
+## Features
+
+- Live canvas preview, multiple card designs, front/back layouts where available, and adjustable colors and typography.
+- Portrait uploads, image adjustments, collage placement, stickers, and decorative effects.
+- Character details, jobs, levels, interests, availability, and a local card library.
+- Lodestone text or bookmark import with local parsing.
+- PNG previews, browser-dependent video export, and ZIP import/export with images and icons.
+
+## Project layout
+
+```text
+public/
+  index.html            Editor markup
+  styles/app.css        Responsive styles
+  scripts/app.js        Editor state, rendering, and interactions
+  scripts/icon-assets.js
+  assets/icons/         Extracted PNG icons
+scripts/                Build and local server
+tests/                  Node.js project checks
+docs/                   Asset notes and enhancement ideas
+```
+
+## Privacy and compatibility
+
+Cards and drafts are stored in the browser's local storage. Browser storage can be cleared or exceed its quota, so keep important cards as ZIP backups. No account or application server is required. Google Fonts is optional and uses system fallbacks if unavailable. Lodestone bookmark import runs on the profile page when the user invokes it. Video export depends on browser recording support.
+
+The original HTML's optional host-specific AI and download hooks are disabled for standalone use. Character text parsing remains local. See [asset notes](docs/ASSETS.md) for attribution and rights considerations.
+
+## Future work
+
+See [enhancement ideas](docs/ENHANCEMENTS.md) for suggested improvements.

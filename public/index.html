@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aethercard — FFXIV character card maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,600;1,500&family=Marcellus&family=Outfit:wght@300;400;500;600;700&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg width="22" height="28" viewBox="0 0 22 28" aria-hidden="true"><path d="M11 1 L20 12 L11 27 L2 12 Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 1 L11 27 M2 12 L20 12" stroke="currentColor" stroke-width="1" opacity=".5"/></svg>
+    Aethercard <small>character cards for Eorzea</small>
+  </div>
+  <button class="btn" id="btnNew">New card</button>
+  <button class="btn" id="btnLibrary">My cards <span id="libCount"></span></button>
+  <button class="btn" id="btnZipSave" title="Download this card and all its images as a ZIP">Save as ZIP</button>
+  <label class="btn" for="zipIn" title="Rebuild a card from an Aethercard ZIP">Load ZIP</label>
+  <input type="file" id="zipIn" accept=".zip,application/zip" hidden>
+</header>
+
+<main>
+  <section class="stage" id="stage">
+    <div class="sides" id="sides" role="group" aria-label="Card side"><button class="chip" type="button" data-side="front" aria-pressed="true">Front</button><button class="chip" type="button" data-side="back" aria-pressed="false">Back</button></div>
+    <canvas id="preview" width="1600" height="900" aria-label="Card preview"></canvas>
+    <div class="hint" id="stageHint">Drag the card to reposition your screenshot. Tap a sticker to edit it.</div>
+    <div class="toolbar" id="stkBar" role="toolbar" aria-label="Selected sticker">
+      <button class="btn small" id="stkSmaller" aria-label="Smaller">−</button>
+      <button class="btn small" id="stkBigger" aria-label="Bigger">+</button>
+      <label class="row" style="gap:6px;font-size:13px;color:var(--muted);flex-wrap:nowrap">⟳ <input type="range" id="stkRot" min="-180" max="180" step="1" aria-label="Sticker rotation" style="width:120px"><span id="stkRotOut" style="min-width:38px">0°</span></label>
+      <span class="sep"></span>
+      <span class="swatches" id="stkColors"></span>
+      <span class="sep"></span>
+      <button class="btn small" id="stkFront">To front</button>
+      <button class="btn small danger" id="stkDel">Delete</button>
+      <button class="btn small primary" id="stkDone">Done</button>
+    </div>
+  </section>
+
+  <section class="controls">
+    <h2 class="group">Design</h2>
+    <div class="designs" role="radiogroup" aria-label="Card design" id="designs"></div>
+    <div class="row" style="justify-content:space-between;margin-bottom:16px">
+      <div class="swatches" role="radiogroup" aria-label="Accent colour" id="swatches"></div>
+      <select id="font" aria-label="Name font" style="width:auto">
+        <option value="cinzel">Cinzel</option>
+        <option value="cormorant">Cormorant</option>
+        <option value="outfit">Outfit</option>
+        <option value="maru">Zen Maru (日本語)</option>
+      </select>
+    </div>
+    <div style="display:grid;gap:10px;margin-bottom:16px">
+      <label class="check" id="swapRow"><input type="checkbox" id="swap"> Screenshot on the right (details on the left)</label>
+      <label class="check"><input type="checkbox" id="themeBg"> Background matches story progress</label>
+      <div class="row"><span style="font-size:13px;color:var(--muted)">Animation</span>
+        <span class="tabs" id="animTabs"><button class="chip" type="button" data-a="off">Off</button><button class="chip" type="button" data-a="particles">Particles</button><button class="chip" type="button" data-a="shine">Particles + shine</button></span></div>
+      <div id="fxBox" style="display:grid;gap:8px">
+        <span style="font-size:13px;color:var(--muted)">Effects <span class="sub">(pick one or more)</span></span>
+        <div class="chips" id="fxTypes"></div>
+        <label class="rangerow">Amount <input type="range" id="fxAmount" min="0.2" max="3" step="0.05"></label>
+      </div>
+      <div class="sub" id="animNote"></div>
+    </div>
+
+    <details id="importBox">
+      <summary>Import from the Lodestone</summary>
+      <div class="fields">
+        <label class="f">Lodestone ID or profile link
+          <input type="text" id="lsId" inputmode="numeric" placeholder="e.g. 12345678 or the full URL" autocomplete="off">
+        </label>
+        <div class="row">
+          <a class="btn primary" id="lsOpen" target="_blank" rel="noopener" href="#" aria-disabled="true">Open my Lodestone page</a>
+          <span class="sub" id="lsHelp">Find the number at the end of your character page's address.</span>
+        </div>
+        <div class="tabs" id="lsTabs" role="group" aria-label="Import method">
+          <button class="chip" type="button" data-m="pc" aria-pressed="true">Computer</button>
+          <button class="chip" type="button" data-m="phone" aria-pressed="false">Phone or tablet</button>
+        </div>
+        <ol class="steps" id="stepsPc">
+          <li>Drag this button to your bookmarks bar once: <a class="bm" id="bmLink" href="#">Aethercard import</a>
+            <div class="sub">Can't drag it? Create a bookmark and paste this in as its address:</div>
+            <code class="snip" id="bmCode"></code></li>
+          <li>On your Lodestone page, click the bookmark. It copies your character (and portrait).</li>
+          <li>Come back and paste below.</li>
+        </ol>
+        <ol class="steps" id="stepsPhone" hidden>
+          <li>Open your Lodestone page with the button above.</li>
+          <li>Select all the text on the page and copy it.</li>
+          <li>Come back and paste below. Save your Lodestone portrait image and upload it under Portrait.</li>
+        </ol>
+        <textarea id="lsPaste" placeholder="Paste here" style="min-height:64px"></textarea>
+        <button class="btn primary" id="lsImport" type="button">Import character</button>
+        <div class="status" id="lsStatus" role="status"></div>
+      </div>
+    </details>
+
+    <details open>
+      <summary>Portrait</summary>
+      <div class="fields">
+        <div class="upload">
+          <label class="btn primary" for="file" onclick="FILE_SLOT = 0">Upload screenshot</label>
+          <input type="file" id="file" accept="image/*">
+          <button class="btn" id="resetImg" type="button">Reset position</button>
+          <button class="btn danger" id="removeImg" type="button" disabled>Remove screenshot</button>
+        </div>
+        <label class="f">Zoom <input type="range" id="zoom" min="0.3" max="3" step="0.01" value="1"></label>
+        <div style="display:grid;gap:6px">
+          <span style="font-size:13px;color:var(--muted)">Background behind the photo <span class="sub">(shows where the photo doesn't reach)</span></span>
+          <div class="row" id="pbgRow">
+            <button class="chip" type="button" data-pbg="">Card</button>
+            <button class="sw" type="button" data-pbg="#000000" aria-label="Black" style="background:#000"></button>
+            <button class="sw" type="button" data-pbg="#ffffff" aria-label="White" style="background:#fff"></button>
+            <button class="sw" type="button" data-pbg="accent" aria-label="Accent colour" style="background:conic-gradient(from 45deg, var(--crystal), var(--gold), var(--crystal))"></button>
+            <label class="sw custom" id="pbgPick" title="Any colour"><input type="color" aria-label="Pick a background colour"></label>
+            <button class="btn small samplebtn" type="button" id="pbgSample" aria-pressed="false"><span class="dot" id="pbgSampleDot"></span>Sample from card</button>
+          </div>
+        </div>
+        <div style="display:grid;gap:6px">
+          <span style="font-size:13px;color:var(--muted)">Rotate <span class="sub" id="rotOut">0°</span></span>
+          <div class="row" style="flex-wrap:nowrap">
+            <button class="btn small" id="rotL" type="button" aria-label="Rotate 90° left">⟲ 90°</button>
+            <input type="range" id="rot" min="-180" max="180" step="1" aria-label="Rotation angle" style="flex:1;min-width:80px">
+            <button class="btn small" id="rotR" type="button" aria-label="Rotate 90° right">90° ⟳</button>
+          </div>
+          <div class="row"><button class="chip" id="flipH" type="button">⇆ Flip horizontal</button><button class="chip" id="flipV" type="button">⇅ Flip vertical</button></div>
+        </div>
+        <div class="f" style="display:grid;gap:6px;font-size:13px;color:var(--muted)">Shade over the screenshot <span class="sub">(Namecard design)</span>
+          <div class="row"><span class="tabs" id="dimTabs"><button class="chip" type="button" data-dim="black">Dark</button><button class="chip" type="button" data-dim="white">Light</button></span>
+          <input type="range" id="dimAmt" min="0" max="1" step="0.01" aria-label="Shade strength" style="flex:1;min-width:120px"></div>
+        </div>
+        <div class="sub">GPose shots work best. Your images never leave your device.</div>
+        <div style="display:grid;gap:8px">
+          <div class="row" style="justify-content:space-between"><span style="font-size:13px;color:var(--muted)">Photo look</span><button class="btn small" id="resetLook" type="button">Reset look</button></div>
+          <label class="rangerow">Brightness <input type="range" id="lookB" min="0.6" max="1.4" step="0.01"></label>
+          <label class="rangerow">Cool ↔ Warm <input type="range" id="lookW" min="-1" max="1" step="0.01"></label>
+          <label class="rangerow">Colour <input type="range" id="lookS" min="0" max="1.6" step="0.01"></label>
+          <label class="rangerow">Contrast <input type="range" id="lookC" min="0.6" max="1.5" step="0.01"></label>
+          <label class="rangerow">Soft focus <input type="range" id="lookBlur" min="0" max="8" step="0.1"></label>
+          <label class="rangerow">Vignette <input type="range" id="lookV" min="0" max="0.85" step="0.01"></label>
+          <div class="chips" id="presets" role="group" aria-label="Photo filter"><button class="chip" type="button" data-p="none">Original</button><button class="chip" type="button" data-p="bw">B&amp;W</button><button class="chip" type="button" data-p="noir">Noir</button><button class="chip" type="button" data-p="sepia">Sepia</button><button class="chip" type="button" data-p="vivid">Vivid</button><button class="chip" type="button" data-p="faded">Faded</button></div>
+          <div class="sub">Slide towards Cool to take out a yellow tint.</div>
+        </div>
+        <div style="display:grid;gap:8px">
+          <span style="font-size:13px;color:var(--muted)">More photos <span class="sub">(Collage design)</span></span>
+          <div class="slots" id="slots"></div>
+          <div class="row"><span class="tabs" id="collageTabs"><button class="chip" type="button" data-c="hero">1 + 2</button><button class="chip" type="button" data-c="row3">3 across</button><button class="chip" type="button" data-c="grid4">2 × 2</button></span>
+          <label class="check"><input type="checkbox" id="seamless"> Seamless blend</label></div>
+        </div>
+      </div>
+    </details>
+
+    <details open>
+      <summary>Character</summary>
+      <div class="fields">
+        <label class="f">Name <input type="text" id="name" maxlength="40" autocomplete="off"></label>
+        <label class="f">Title or tagline <input type="text" id="title" maxlength="48" placeholder="e.g. Wandering Healer"></label>
+        <div class="two">
+          <label class="f">Home world <select id="world"></select><span class="dc" id="dcOut"></span></label>
+          <label class="f">Story progress <select id="progress"></select></label>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Jobs <span class="count" id="jobCount"></span></summary>
+      <div class="fields">
+        <label class="f">Main job <select id="mainJob"></select></label>
+        <div style="display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)">
+          <strong style="font-size:14px">Job icons</strong>
+          <label class="f">Icon set <select id="iconSet">
+            <option value="icon-set-1">Set 1</option>
+            <option value="icon-set-2">Set 2</option>
+            <option value="icon-set-3">Set 3</option>
+            <option value="icon-set-4">Set 4</option>
+            <option value="icon-set-5">Set 5</option>
+            <option value="icon-set-6">Set 6</option>
+            <option value="icon-set-7">Set 7</option>
+          </select></label>
+          <div class="sub">Uploaded icons override the selected set.</div>
+          <div class="sub">Add your job icons as a ZIP or individual images (file names should include the job name, e.g. “Paladin”). They’re kept in this browser and used on all your cards.</div>
+          <div class="row">
+            <label class="btn small primary" for="iconFiles">Add icons (ZIP or images)</label>
+            <input type="file" id="iconFiles" multiple accept=".zip,application/zip,image/png,image/webp,image/jpeg" hidden>
+            <button class="btn small danger" id="iconClear" type="button">Remove icons</button>
+          </div>
+          <div class="status" id="iconStatus" role="status"></div>
+          <label class="check"><input type="checkbox" id="jobIcons"> Show jobs as icons</label>
+        </div>
+        <label class="check"><input type="checkbox" id="showLevels"> Show job levels on the card</label>
+        <div>
+          <div class="sub">Other jobs you play — tap to add</div>
+          <div id="subJobs"></div>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Badges <span class="count" id="badgeCount"></span></summary>
+      <div class="fields">
+        <div class="sub" style="margin-bottom:-8px">Shown on the card with your other details. Tap to add or remove.</div>
+        <div class="chips" id="badgePalette"></div>
+        <div class="row" style="flex-wrap:nowrap"><input type="text" id="badgeNew" maxlength="24" placeholder="Your own badge" style="flex:1"><button class="btn" id="badgeAdd" type="button">Add</button></div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Play style <span class="count" id="styleCount"></span></summary>
+      <div class="fields">
+        <div class="sub" style="margin-bottom:-8px">What you enjoy</div>
+        <div class="chips" id="styles"></div>
+        <div class="sub" style="margin-top:4px;margin-bottom:-8px">Looking for</div>
+        <div class="chips" id="lookingFor"></div>
+        <div class="sub" style="margin-top:4px;margin-bottom:-8px">Hardest content you clear</div>
+        <div class="chips" id="content"></div>
+        <div class="sub" style="margin-top:4px;margin-bottom:-8px">When you're usually online</div>
+        <div class="timegrid" id="times"></div>
+      </div>
+    </details>
+
+    <details>
+      <summary>About</summary>
+      <div class="fields">
+        <label class="f">Short bio <textarea id="bio" maxlength="240"></textarea><span class="sub" id="bioCount"></span></label>
+        <div class="two">
+          <label class="f">Free Company <input type="text" id="fc" maxlength="30" placeholder="optional"></label>
+          <label class="f">Social handle <input type="text" id="handle" maxlength="30" placeholder="@you"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="copyright"> Add “© SQUARE ENIX” notice (asked for when sharing game screenshots)</label>
+        <button class="btn danger" id="btnClear" type="button">Clear all fields</button>
+      </div>
+    </details>
+
+    <details id="stkSection">
+      <summary>Stickers <span class="count" id="stkCount"></span></summary>
+      <div class="fields">
+        <div class="sub">Tap to add, then drag it on the card.</div>
+        <div class="stickers" id="stkPalette"></div>
+      </div>
+    </details>
+  </section>
+</main>
+
+<div class="actions">
+  <button class="btn gold" id="btnSave">Save card</button>
+  <button class="btn primary" id="btnExport">Export PNG</button>
+  <button class="btn primary" id="btnVideo" hidden>Export video</button>
+</div>
+
+
+<dialog id="libDialog">
+  <div class="dhead"><h3>My cards</h3><button class="btn small" data-close>Close</button></div>
+  <div class="dbody"><div class="saved" id="savedGrid"></div></div>
+</dialog>
+
+<dialog id="exportDialog">
+  <div class="dhead"><h3>Your card</h3><button class="btn small" data-close>Close</button></div>
+  <div class="dbody"><div id="exportImgs"></div><p class="hint">Right-click or long-press the image to save it.</p></div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="scripts/icon-assets.js"></script>
+<script src="scripts/app.js"></script>
+</body>
+</html>
