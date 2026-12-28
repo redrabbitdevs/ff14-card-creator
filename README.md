@@ -51,3 +51,9 @@ The original HTML's optional host-specific AI and download hooks are disabled fo
 ## Future work
 
 See [enhancement ideas](docs/ENHANCEMENTS.md) for suggested improvements.
+
+## GitHub Actions
+
+The Project checks workflow runs the build verification and tests on pushes and pull requests. It also uploads the static site as an artifact on pushes to `main` and on manual runs from the Actions tab. Download `aethercard-static-site` from the workflow run to host the site elsewhere.
+
+The workflow does not deploy a public website. Review the artwork rights described in [asset notes](docs/ASSETS.md) before distributing the site.
