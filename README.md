@@ -26,6 +26,7 @@ For static hosting, run the build and deploy the contents of `public/`. The bund
 - Portrait uploads, image adjustments, collage placement, stickers, and decorative effects.
 - Photo position, zoom, rotation, and flips are saved independently for each design and each Collage photo. The uploaded image files are shared across designs.
 - Seven bundled job icon sets with centered artwork, plus a separate set for uploaded icons.
+- English, Japanese, French, and German editor and built-in card labels. Choose a language in the header. The preference is saved in the browser, and player-written text stays as entered.
 - Character details, jobs, levels, interests, availability, and a local card library.
 - Lodestone text or bookmark import with local parsing.
 - PNG previews, browser-dependent video export, and ZIP import/export with images and icons.

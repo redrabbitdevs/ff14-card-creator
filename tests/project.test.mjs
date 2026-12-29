@@ -7,7 +7,7 @@ const publicRoot = new URL('../public/', import.meta.url);
 const read = path => readFile(new URL(path, publicRoot), 'utf8');
 
 test('application scripts parse as classic browser scripts', async () => {
-  for (const path of ['scripts/icon-assets.js', 'scripts/icon-layout.js', 'scripts/photo-layout.js', 'scripts/app.js']) {
+  for (const path of ['scripts/icon-assets.js', 'scripts/icon-layout.js', 'scripts/photo-layout.js', 'scripts/locale.js', 'scripts/app.js']) {
     new Script(await read(path), { filename: path });
   }
 });
@@ -26,6 +26,6 @@ test('entry point references existing local styles and scripts', async () => {
   const html = await read('index.html');
   const paths = [...html.matchAll(/(?:src|href)="([^"]+)"/g)]
     .map(match => match[1]).filter(path => /^(styles|scripts)\//.test(path));
-  assert.equal(paths.length, 5);
+  assert.equal(paths.length, 6);
   for (const path of paths) assert.ok((await stat(new URL(path, publicRoot))).isFile());
 });

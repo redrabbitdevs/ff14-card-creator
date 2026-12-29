@@ -147,3 +147,5 @@ code.snip{display:block;max-height:70px;overflow:auto;font-size:11px;background:
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 
 [hidden]{display:none!important}
+.language-select{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
+.language-select select{width:auto;max-width:140px}

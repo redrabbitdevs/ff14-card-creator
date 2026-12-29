@@ -15,6 +15,14 @@
     <svg width="22" height="28" viewBox="0 0 22 28" aria-hidden="true"><path d="M11 1 L20 12 L11 27 L2 12 Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 1 L11 27 M2 12 L20 12" stroke="currentColor" stroke-width="1" opacity=".5"/></svg>
     Aethercard <small>character cards for Eorzea</small>
   </div>
+  <label class="language-select"><span>Language</span>
+    <select id="language" aria-label="Language">
+      <option value="en" lang="en">English</option>
+      <option value="ja" lang="ja">日本語</option>
+      <option value="fr" lang="fr">Français</option>
+      <option value="de" lang="de">Deutsch</option>
+    </select>
+  </label>
   <button class="btn" id="btnNew">New card</button>
   <button class="btn" id="btnLibrary">My cards <span id="libCount"></span></button>
   <button class="btn" id="btnZipSave" title="Download this card and all its images as a ZIP">Save as ZIP</button>
@@ -271,6 +279,7 @@
 <script src="scripts/icon-assets.js"></script>
 <script src="scripts/photo-layout.js"></script>
 <script src="scripts/icon-layout.js"></script>
+<script src="scripts/locale.js"></script>
 <script src="scripts/app.js"></script>
 </body>
 </html>

@@ -115,9 +115,11 @@ function chips(ctx, items, x, y, maxW, o){
       if (it.fill || o.fill){ ctx.fillStyle = it.fill || o.fill; ctx.fill(); }
       if (o.stroke && !it.fill){ ctx.strokeStyle = o.stroke; ctx.lineWidth = 2; ctx.stroke(); }
     }
-    if (ico){ drawJobIcon(ctx, it.icon, cx + h/2, cy + h/2, h); ctx.textBaseline = 'middle';
-      if (it.text){ ctx.fillStyle = iconInk(); ctx.fillText(it.text, cx + h + 2, cy + h/2 + 1); } }
-    else { ctx.fillStyle = it.color || o.color; ctx.fillText(it.text, cx + pad, cy + h/2 + 1); }
+    const baseline = it.text ? cy + h/2 - IconLayout.textCenter(ctx, [{text:it.text, font:o.font, baseline:0}]) : cy+h/2;
+    ctx.textBaseline = 'alphabetic';
+    if (ico){ drawJobIcon(ctx, it.icon, cx + h/2, cy + h/2, h);
+      if (it.text){ ctx.fillStyle = iconInk(); ctx.fillText(it.text, cx + h + 2, baseline); } }
+    else { ctx.fillStyle = it.color || o.color; ctx.fillText(it.text, cx + pad, baseline); }
     cx += w + gap; drawn++;
   }
   ctx.textBaseline = 'alphabetic';
@@ -176,7 +178,7 @@ function drawPortrait(ctx, r, clip, dark){
     const cx = r.x + r.w/2, cy = r.y + r.h/2;
     ctx.beginPath(); ctx.moveTo(cx, cy-70); ctx.lineTo(cx+46, cy); ctx.lineTo(cx, cy+70); ctx.lineTo(cx-46, cy); ctx.closePath(); ctx.stroke();
     ctx.fillStyle = rgba(dark ? '#ffffff' : '#1c2230', .7); ctx.font = `500 28px ${BODY}`; ctx.textAlign = 'center';
-    ctx.fillText('Add a screenshot', cx, cy + 120); ctx.textAlign = 'left';
+    ctx.fillText(Locale.t('Add a screenshot'), cx, cy + 120); ctx.textAlign = 'left';
   }
   ctx.restore();
 }
@@ -186,14 +188,16 @@ function diamond(ctx,x,y,s,fill){ ctx.beginPath(); ctx.moveTo(x,y-s); ctx.lineTo
 let S_render = S;
 const worldLine = s => { const m = WORLD_DC[(s.world||'').trim().toLowerCase()]; return m ? `${m[0]} (${m[1]})` : (s.world||'').trim(); };
 function timeText(s){
-  const part = (p, lbl) => { const t = SLOTS.filter(x => s.times.includes(p+'-'+x)).map(x=>x.toLowerCase()); return t.length ? `${lbl} ${t.join(', ')}` : ''; };
+  const part = (p, lbl) => { const t = SLOTS.filter(x => s.times.includes(p+'-'+x)).map(x=>Locale.t(x)); return t.length ? `${Locale.t(lbl.slice(0,-1))} ${t.join(', ')}` : ''; };
   return [part('wd','Weekdays:'), part('we','Weekends:')].filter(Boolean).join('   ');
 }
 const lvl = (s,j) => (s.showLevels && s.levels && s.levels[j]) ? ' ' + s.levels[j] : '';
+const progressName = s => PROGRESS.includes(s.progress) ? Locale.t(s.progress) : s.progress;
+const choices = (items, allowed) => (items || []).map(v => allowed.includes(v) ? Locale.t(v) : v);
 const jobChip = (s, j, full) => (s.jobIcons !== false && hasIcon(j))
-  ? {icon:j, text:(full ? JOB[j].name + lvl(s,j) : lvl(s,j).trim()), fill:ROLES[JOB[j].role].c, color:'#fff'}
-  : {text:(full ? JOB[j].name : JOB[j].short) + lvl(s,j), fill:ROLES[JOB[j].role].c, color:'#fff'};
-const badgeChips = s => (s.badges||[]).map(t => ({text:t, fill:s.accent, color:hx(s.accent).reduce((a,v)=>a+v,0) > 520 ? '#141a28' : '#ffffff'}));
+  ? {icon:j, text:(full ? Locale.t(JOB[j].name) + lvl(s,j) : lvl(s,j).trim()), fill:ROLES[JOB[j].role].c, color:'#fff'}
+  : {text:(full ? Locale.t(JOB[j].name) : JOB[j].short) + lvl(s,j), fill:ROLES[JOB[j].role].c, color:'#fff'};
+const badgeChips = s => choices(s.badges, BADGES).map(t => ({text:t, fill:s.accent, color:hx(s.accent).reduce((a,v)=>a+v,0) > 520 ? '#141a28' : '#ffffff'}));
 const jobChips = s => s.subJobs.filter(j => j !== s.mainJob && JOB[j]).map(j => jobChip(s, j));
 function optionPills(ctx,items,x,y,maxW,o){
   const reduction=Math.max(0,items.length-4), size=Math.max(14,Math.round(o.size-reduction*.35));
@@ -221,8 +225,9 @@ function availabilityRows(ctx,s,x,y,maxW,o){
   ]).filter(([,items])=>items.length);
   const compact=!!o.compact, labelY=compact?15:18, lineGap=compact?27:31;
   for(const [label,items] of groups){
-    ctx.fillStyle=o.accentText; ctx.font=`600 ${compact?15:17}px ${BODY}`; ctx.fillText(label,x,y+labelY);
-    const bottom=optionPills(ctx,items,x+112,y,maxW-112,{size:compact?14:16,h:compact?24:28,pad:compact?7:9,weight:500,fill:o.chipFill,stroke:o.chipStroke,color:o.chipText,maxY:o.maxY});
+    ctx.fillStyle=o.accentText; ctx.font=`600 ${compact?15:17}px ${BODY}`; ctx.fillText(Locale.t(label),x,y+labelY);
+    const labelW=Math.max(112,ctx.measureText(Locale.t(label)).width+12);
+    const bottom=optionPills(ctx,items.map(it=>({text:Locale.t(it.text)})),x+labelW,y,maxW-labelW,{size:compact?14:16,h:compact?24:28,pad:compact?7:9,weight:500,fill:o.chipFill,stroke:o.chipStroke,color:o.chipText,maxY:o.maxY});
     y=Math.max(y+lineGap,bottom+(compact?3:6));
   }
   return y;
@@ -293,7 +298,7 @@ function flowBio(ctx, s, text, x, y, maxW, maxY, color){
 /* ---------- Shared details layout ----------
    Hierarchy, top to bottom: main job, other jobs grouped by role, badges, play style (quiet text),
    a two-column block (looking for + content | online-times grid), then the bio as a quote. */
-function sectionLabel(ctx, text, x, y, col){ ctx.save(); ctx.fillStyle = col; ctx.font = `700 14px ${BODY}`; spacing(ctx, 2.4); ctx.fillText(text.toUpperCase(), x, y); ctx.restore(); }
+function sectionLabel(ctx, text, x, y, col){ ctx.save(); ctx.fillStyle = col; ctx.font = `700 14px ${BODY}`; spacing(ctx, 2.4); ctx.fillText(Locale.t(text).toUpperCase(), x, y); ctx.restore(); }
 function fullListHeight(ctx, items, maxW, maxLines, size, sep = ', ', minSz = 13){
   for (let sz = size; sz >= minSz; sz--){ ctx.font = `500 ${sz}px ${BODY}`; let n = 1, cur = '';
     for (const it of items){ const test = cur ? cur + sep + it : it; if (ctx.measureText(test).width <= maxW || !cur) cur = test; else { n++; cur = it; } }
@@ -351,15 +356,15 @@ function jobGroups(ctx, s, X, y, W, o){
 }
 /* Weekday/weekend × time-of-day grid of dots */
 function timeGrid(ctx, s, x, y, w, o){
-  const cols = ['Morning','Afternoon','Evening','Night'], rh = 30;
-  ctx.font = `500 17px ${BODY}`; const labW = Math.max(ctx.measureText('Weekdays').width, ctx.measureText('Weekends').width) + 16;
+  const cols = ['Morning','Afternoon','Evening','Night'].map(Locale.t), rh = 30;
+  ctx.font = `500 17px ${BODY}`; const labW = Math.max(ctx.measureText(Locale.t('Weekdays')).width, ctx.measureText(Locale.t('Weekends')).width) + 16;
   const cw = Math.min(96, (w - labW)/4);
   let hs = 15; ctx.font = `600 ${hs}px ${BODY}`;
   while (hs > 11 && Math.max(...cols.map(c => ctx.measureText(c).width)) > cw - 6){ hs--; ctx.font = `600 ${hs}px ${BODY}`; }
   ctx.fillStyle = o.muted; ctx.textAlign = 'center';
   cols.forEach((c, i) => ctx.fillText(c, x + labW + cw*i + cw/2, y + 12));
   [['wd','Weekdays'],['we','Weekends']].forEach(([p, lab], r) => {
-    const ry = y + 22 + r*rh; ctx.textAlign = 'left'; ctx.fillStyle = o.ink; ctx.font = `500 17px ${BODY}`; ctx.fillText(lab, x, ry + 16);
+    const ry = y + 22 + r*rh; ctx.textAlign = 'left'; ctx.fillStyle = o.ink; ctx.font = `500 17px ${BODY}`; ctx.fillText(Locale.t(lab), x, ry + 16);
     SLOTS.forEach((sl, i) => { const on = s.times.includes(p + '-' + sl), cx = x + labW + cw*i + cw/2, cy = ry + 10;
       ctx.beginPath(); ctx.arc(cx, cy + 1, 9, 0, Math.PI*2);
       if (on){ ctx.fillStyle = s.accent; ctx.fill(); }
@@ -370,26 +375,26 @@ function timeGrid(ctx, s, x, y, w, o){
 /* Online grid, narrow form: times of day down the side, weekdays/weekends across */
 function timeGridV(ctx, s, x, y, o){
   const compact=!!o.platePills, rowsL = ['Morning','Afternoon','Evening','Night'], rh = compact?24:27;
-  ctx.font = `500 ${compact?14:16}px ${BODY}`; const labW = ctx.measureText('Afternoon').width + (compact?12:18), cw = compact?76:92;
+  ctx.font = `500 ${compact?14:16}px ${BODY}`; const labW = Math.max(...rowsL.map(v=>ctx.measureText(Locale.t(v)).width)) + (compact?12:18), cw = compact?76:92;
   ctx.fillStyle = o.muted; ctx.font = `600 ${compact?13:15}px ${BODY}`; ctx.textAlign = 'center';
-  ['Weekdays','Weekends'].forEach((c, i) => ctx.fillText(c, x + labW + cw*i + cw/2, y + (compact?12:13)));
+  ['Weekdays','Weekends'].forEach((c, i) => ctx.fillText(Locale.t(c), x + labW + cw*i + cw/2, y + (compact?12:13)));
   SLOTS.forEach((sl, r) => {
-    const ry = y + (compact?20:24) + r*rh; ctx.textAlign = 'left'; ctx.fillStyle = o.ink; ctx.font = `500 ${compact?14:16}px ${BODY}`; ctx.fillText(rowsL[r], x, ry + (compact?13:14));
+    const ry = y + (compact?20:24) + r*rh; ctx.textAlign = 'left'; ctx.fillStyle = o.ink; ctx.font = `500 ${compact?14:16}px ${BODY}`; ctx.fillText(Locale.t(rowsL[r]), x, ry + (compact?13:14));
     ['wd','we'].forEach((p, i) => { const on = s.times.includes(p + '-' + sl), cx = x + labW + cw*i + cw/2, cy = ry + (compact?8:9);
       ctx.beginPath(); ctx.arc(cx, cy, compact?7:8, 0, Math.PI*2);
       if (on){ ctx.fillStyle = s.accent; ctx.fill(); } else { ctx.strokeStyle = rgba(o.muted.startsWith('#') ? o.muted : '#9aa5c4', .55); ctx.lineWidth = 1.5; ctx.stroke(); } });
   });
   ctx.textAlign = 'left'; return y + (compact?20:24) + rh*4 - 6;
 }
-const TIME_V_W = (ctx0,compact=false) => { ctx0.font = `500 ${compact?14:16}px ${BODY}`; return ctx0.measureText('Afternoon').width + (compact?12:18) + (compact?152:184); };
+const TIME_V_W = (ctx0,compact=false) => { ctx0.font = `500 ${compact?14:16}px ${BODY}`; return Math.max(...['Morning','Afternoon','Evening','Night'].map(v=>ctx0.measureText(Locale.t(v)).width)) + (compact?12:18) + (compact?152:184); };
 function body(ctx, s, o){
   let y = o.y; const X = o.x, W = o.w, lab = o.accentText;
   if (s.progress && !o.storyInHeader){
     sectionLabel(ctx, 'Story', X, y + 16, lab);
-    ctx.fillStyle = o.ink; ctx.font = `600 22px ${BODY}`; ctx.fillText(s.progress, X + 84, y + 17); y += 40;
+    ctx.fillStyle = o.ink; ctx.font = `600 22px ${BODY}`; ctx.fillText(progressName(s), X + Math.max(84,ctx.measureText(Locale.t('Story')).width+18), y + 17); y += 40;
   }
   // ---- plan the space first so every section fits at a readable size ----
-  const looking = s.lookingFor || [], content = s.content || [], hasTimes = s.times.length > 0, hasLists = looking.length || content.length;
+  const looking = choices(s.lookingFor, LOOKING), content = choices(s.content, CONTENT), styles = choices(s.styles, STYLES), hasTimes = s.times.length > 0, hasLists = looking.length || content.length;
   const gridW = hasTimes ? TIME_V_W(ctx,!!o.platePills) : 0, colGap = 32;
   const plateInfoColumns = !!o.platePills && hasTimes && hasLists;
   const listW = hasTimes && hasLists ? (plateInfoColumns ? (W - gridW - 40)/2 : W - gridW - 56) : (looking.length && content.length ? (W - colGap)/2 : W);
@@ -406,16 +411,16 @@ function body(ctx, s, o){
   // main job with the other jobs beside it (or below if there's no room)
   const hasMain = s.mainJob && JOB[s.mainJob], hasSubs = !o.platePills && (s.subJobs||[]).some(j => j !== s.mainJob && JOB[j]);
   ctx.font = `600 32px ${BODY}`; ctx.save(); ctx.font = `700 14px ${BODY}`; spacing(ctx, 2.4);
-  const lv0 = hasMain ? lvl(s, s.mainJob).trim() : '', labelW0 = hasMain ? ctx.measureText((lv0 ? `Main job  ·  Lv. ${lv0}` : 'Main job').toUpperCase()).width : 0; ctx.restore();
+  const lv0 = hasMain ? lvl(s, s.mainJob).trim() : '', labelW0 = hasMain ? ctx.measureText((Locale.t('Main job') + (lv0 ? `  ·  Lv. ${lv0}` : '')).toUpperCase()).width : 0; ctx.restore();
   ctx.font = `600 32px ${BODY}`;
-  const mainW = hasMain ? 80 + Math.max(ctx.measureText(JOB[s.mainJob].name).width, labelW0) + 36 : 0;
+  const mainW = hasMain ? 80 + Math.max(ctx.measureText(Locale.t(JOB[s.mainJob].name)).width, labelW0) + 36 : 0;
   const side = false, subX = X, subW = W;
   const jobsAt = sz => hasSubs ? jobGroups(ctx, s, subX, 0, subW, {...o, maxY:0, measure:true, minSize:sz}) : 0;
   const jobsBlock = sz => side ? Math.max(72, jobsAt(sz)) + 20 : (hasMain ? 80 : 0) + (hasSubs ? jobsAt(sz) + 20 : 0);
   let bioLines = 0; if (s.bio){ ctx.font = `italic 500 22px ${SERIF_I}`; bioLines = Math.min(5, wrappedLineCount(ctx, s.bio, W - 18)); }
   const bioH = n => n ? 12 + 26 + n*27 : 0;
   const stylePillStyle = o.platePills ? {size:17,h:29,pad:10,gap:6,weight:500,minSize:12,minH:21,minPad:7} : {size:18,h:31,pad:12,gap:7,weight:500,minSize:12,minH:22,minPad:7};
-  const stylesH = n => s.styles.length ? (o.platePills ? 40 + platePillHeight(ctx, s.styles, W, stylePillStyle, n) : fullListHeight(ctx, s.styles, W, n, 18, '  ·  ', 15) + 40) : 0;
+  const stylesH = n => styles.length ? (o.platePills ? 40 + platePillHeight(ctx, styles, W, stylePillStyle, n) : fullListHeight(ctx, styles, W, n, 18, '  ·  ', 15) + 40) : 0;
   const avail = o.maxY - y - badgesH - infoH;
   // most generous plan first; give up play-style lines, then bio lines, then shrink job icons
   let plan = null;
@@ -430,9 +435,14 @@ function body(ctx, s, o){
   const y0 = y;
   if (hasMain){
     const j = JOB[s.mainJob];
-    jobDisc(ctx, s, s.mainJob, X + 32, y + 32, 32);
-    sectionLabel(ctx, lv0 ? `Main job  ·  Lv. ${lv0}` : 'Main job', X + 80, y + 22, lab);
-    ctx.fillStyle = o.ink; ctx.font = `600 32px ${BODY}`; ctx.fillText(j.name, X + 80, y + 58);
+    const label = Locale.t('Main job') + (lv0 ? `  ·  Lv. ${lv0}` : '');
+    const center = IconLayout.textCenter(ctx, [
+      {text:label.toUpperCase(), font:`700 14px ${BODY}`, baseline:y+22},
+      {text:Locale.t(j.name), font:`600 32px ${BODY}`, baseline:y+58}
+    ]);
+    jobDisc(ctx, s, s.mainJob, X + 32, center, 32);
+    ctx.fillStyle = lab; ctx.font = `700 14px ${BODY}`; ctx.save(); spacing(ctx,2.4); ctx.fillText(label.toUpperCase(), X + 80, y + 22); ctx.restore();
+    ctx.fillStyle = o.ink; ctx.font = `600 32px ${BODY}`; ctx.fillText(Locale.t(j.name), X + 80, y + 58);
   }
   if (hasSubs){
     const sy = side ? y + 2 : y + (hasMain ? 80 : 0);
@@ -443,9 +453,9 @@ function body(ctx, s, o){
   if ((s.badges||[]).length){
     y = chips(ctx, badgeChips(s), X, y, W, o.platePills ? {h:28,pad:10,gap:6,font:`700 16px ${BODY}`,maxY:o.maxY} : {h:30, pad:12, gap:6, font:`700 16px ${BODY}`, maxY:o.maxY}) + (o.platePills?12:18);
   }
-  if (s.styles.length){
-    if (o.platePills){ sectionLabel(ctx, 'Play styles', X, y + 14, lab); y = platePills(ctx, s.styles, X, y + 24, W, {...stylePillStyle,fill:o.chipFill,stroke:o.chipStroke,color:o.ink,maxY:o.maxY}, plan.sl) + 16; }
-    else y = fullList(ctx, s.styles, X, y + 16, W, plan.sl, o.bioInk || o.ink, 18, '  ·  ', 15) + 22;
+  if (styles.length){
+    if (o.platePills){ sectionLabel(ctx, 'Play styles', X, y + 14, lab); y = platePills(ctx, styles, X, y + 24, W, {...stylePillStyle,fill:o.chipFill,stroke:o.chipStroke,color:o.ink,maxY:o.maxY}, plan.sl) + 16; }
+    else y = fullList(ctx, styles, X, y + 16, W, plan.sl, o.bioInk || o.ink, 18, '  ·  ', 15) + 22;
   }
   // looking for / content, with the online grid beside them.
   // The left column is only as wide as its text, so few options don't leave a big gap,
@@ -642,7 +652,7 @@ const DESIGNS = {
     ctx.fillStyle = A; diamond(ctx, OX, 70, 22, true);
     ctx.strokeStyle = rgba(A,.6); ctx.lineWidth = 2; diamond(ctx, OX, 70, 34, false);
     const wl = worldLine(s);
-    const head = [wl, s.progress].filter(Boolean).map(t => t.toUpperCase()).join('   ◆   ');
+    const head = [wl, progressName(s)].filter(Boolean).map(t => t.toUpperCase()).join('   ◆   ');
     if (head){ ctx.fillStyle = mix(A,'#ffffff',.25); ctx.font = `600 20px ${BODY}`; spacing(ctx,3); ctx.fillText(ellip(ctx, head, Wc - 80), X, 84); spacing(ctx,0); }
     ctx.fillStyle = '#f4f6fb'; fitFont(ctx, s.name || 'Your name', Wc - 70, 84, 44, 700, FONTS[s.font]);
     ctx.fillText(s.name || 'Your name', X, 162);
@@ -673,7 +683,7 @@ const DESIGNS = {
     ctx.strokeStyle = rgba(G,.5); ctx.lineWidth = 1.5; arch(14); ctx.stroke();
     const X = R ? 104 : 670, Wc = 826;
     const wl = worldLine(s);
-    const head = [wl, s.progress].filter(Boolean).map(t => t.toUpperCase()).join('   ◆   ');
+    const head = [wl, progressName(s)].filter(Boolean).map(t => t.toUpperCase()).join('   ◆   ');
     if (head){ ctx.fillStyle = G; ctx.font = `600 20px ${BODY}`; spacing(ctx,3); ctx.fillText(ellip(ctx, head, Wc), X, 122); spacing(ctx,0); }
     ctx.fillStyle = '#f6f1e6'; fitFont(ctx, s.name || 'Your name', Wc, 80, 42, 700, FONTS[s.font]);
     ctx.fillText(s.name || 'Your name', X, 206);
@@ -708,15 +718,15 @@ const DESIGNS = {
     y += size; ctx.fillText(nm, X, y);
     ctx.fillStyle = A; ctx.fillRect(X, y + 22, 120, 5);
     y += 56;
-    const meta = [s.progress].filter(Boolean).join('   /   ');
+    const meta = [progressName(s)].filter(Boolean).join('   /   ');
     if (meta){ ctx.fillStyle = '#d5dbea'; ctx.font = `500 26px ${BODY}`; ctx.fillText(ellip(ctx,meta,Wc), X, y + 10); y += 36; }
     const jobs = [];
     if (s.mainJob && JOB[s.mainJob]) jobs.push(jobChip(s, s.mainJob, true));
     jobs.push(...jobChips(s));
     if (jobs.length) y = chips(ctx, jobs, X, y + 8, Wc, {h:44, pad:16, gap:8, font:`700 22px ${BODY}`, maxY:H-60}) + 14;
     if ((s.badges||[]).length) y = chips(ctx, badgeChips(s), X, y, Wc, {h:42, pad:16, gap:8, font:`700 22px ${BODY}`, maxY:H-60}) + 14;
-    if (s.styles.length) y = chips(ctx, s.styles.map(t=>({text:t})), X, y, Wc, {h:42, pad:16, gap:8, font:`500 22px ${BODY}`, fill:'rgba(255,255,255,.1)', stroke:rgba(A,.7), color:'#fff', maxY:H-60}) + 14;
-    const extra = [(s.lookingFor||[]).length && 'Looking for ' + s.lookingFor.join(', '), s.content.length && s.content.join(', '), timeText(s)].filter(Boolean).join('     ');
+    if (s.styles.length) y = chips(ctx, choices(s.styles, STYLES).map(text=>({text})), X, y, Wc, {h:42, pad:16, gap:8, font:`500 22px ${BODY}`, fill:'rgba(255,255,255,.1)', stroke:rgba(A,.7), color:'#fff', maxY:H-60}) + 14;
+    const extra = [(s.lookingFor||[]).length && Locale.t('Looking for') + ' ' + choices(s.lookingFor, LOOKING).join(', '), s.content.length && choices(s.content, CONTENT).join(', '), timeText(s)].filter(Boolean).join('     ');
     if (extra && y < H-100){ ctx.fillStyle = mix(A,'#ffffff',.4); ctx.font = `500 22px ${BODY}`; ctx.fillText(ellip(ctx,extra,Wc), X, y + 22); y += 36; }
     if (s.bio && y < H-110){ ctx.fillStyle = '#e1e6f2'; ctx.font = `italic 500 29px ${SERIF_I}`; wrap(ctx, s.bio, X, y + 30, Wc, 36, Math.max(1, Math.min(3, Math.floor((H-70-y)/36)))); }
     footer(ctx, s, W-64, H-34, true, 'rgba(255,255,255,.65)'); copyNote(ctx, s, 64, H-34, 'left', 'rgba(255,255,255,.65)');
@@ -730,7 +740,7 @@ const DESIGNS = {
     drawPortrait(ctx, p, () => rrPath(ctx,p.x,p.y,p.w,p.h,26), false);
     const X = R ? 60 : 740, Wc = 800;
     const wl = worldLine(s);
-    const head = [wl, s.progress].filter(Boolean).join('   ◆   ');
+    const head = [wl, progressName(s)].filter(Boolean).join('   ◆   ');
     if (head){ ctx.fillStyle = AD; ctx.font = `600 22px ${BODY}`; spacing(ctx,2); ctx.fillText(ellip(ctx, head, Wc), X, 108); spacing(ctx,0); }
     ctx.fillStyle = INK; fitFont(ctx, s.name || 'Your name', Wc, 80, 42, 700, FONTS[s.font]); ctx.fillText(s.name || 'Your name', X, 190);
     let y = 190;
@@ -771,21 +781,21 @@ const DESIGNS = {
     const manyJobs=jobs.length>12, jobH=manyJobs?26:36;
     let leftY=jobs.length?chips(ctx,jobs,X,700,880,{h:jobH,pad:manyJobs?6:12,gap:manyJobs?4:6,font:`700 ${manyJobs?14:18}px ${BODY}`,maxY:850})+8:700;
     if ((s.content||[]).length){
-      ctx.fillStyle=SUB;ctx.font=`700 14px ${BODY}`;ctx.fillText('CONTENT',X,leftY+13);
-      const bottom=optionPills(ctx,s.content.map(text=>({text})),X,leftY+18,880,{size:16,h:26,pad:8,weight:500,fill:'#ffffff',stroke:rgba(A,.65),color:INK,maxY:858});
+      ctx.fillStyle=SUB;ctx.font=`700 14px ${BODY}`;ctx.fillText(Locale.t('Content').toUpperCase(),X,leftY+13);
+      const bottom=optionPills(ctx,choices(s.content, CONTENT).map(text=>({text})),X,leftY+18,880,{size:16,h:26,pad:8,weight:500,fill:'#ffffff',stroke:rgba(A,.65),color:INK,maxY:858});
       leftY=Math.max(leftY+18,bottom)+4;
     }
     if (s.times.length) leftY=availabilityRows(ctx,s,X,leftY,880,{compact:true,accentText:SUB,chipFill:'#ffffff',chipStroke:rgba(A,.65),chipText:INK,maxY:858});
     const RX = 1000, RW = 536;
     let y=574;
-    const looking=s.lookingFor||[];
+    const looking=choices(s.lookingFor, LOOKING);
     const sections=[
       ['LOOKING FOR',looking.map(text=>({text})),{size:18,h:34,pad:12,weight:600,fill:A,color:hx(A).reduce((a,v)=>a+v,0)>520?INK:'#fff'}],
       ['BADGES',badgeChips(s),{size:19,h:34,pad:12,weight:700}],
-      ['PLAY STYLE',s.styles.map(text=>({text})),{size:18,h:34,pad:12,weight:500,fill:'#ffffff',stroke:rgba(A,.7),color:INK}],
+      ['PLAY STYLE',choices(s.styles, STYLES).map(text=>({text})),{size:18,h:34,pad:12,weight:500,fill:'#ffffff',stroke:rgba(A,.7),color:INK}],
     ].filter(([,items])=>items.length);
     for(const [label,items,style] of sections){
-      ctx.fillStyle=SUB;ctx.font=`700 14px ${BODY}`;ctx.fillText(label,RX,y+13);
+      ctx.fillStyle=SUB;ctx.font=`700 14px ${BODY}`;ctx.fillText(Locale.t(label).toUpperCase(),RX,y+13);
       const bottom=optionPills(ctx,items,RX,y+18,RW,{...style,gap:4,maxY:852});
       y=Math.max(y+20,bottom)+5;
     }
@@ -805,7 +815,7 @@ const DESIGNS = {
       ctx.strokeStyle = rgba(A,.7); ctx.lineWidth = 2; ctx.strokeRect(40,40,W-80,H-80);
       ctx.textAlign = 'left';
       ctx.fillStyle = INK; fitFont(ctx, s.name || 'Your name', 900, 60, 36, 700, FONTS[s.font]); ctx.fillText(s.name || 'Your name', 100, 128);
-      const wl = [worldLine(s), s.progress].filter(Boolean).join('   ◆   '); if (wl){ ctx.fillStyle = SUB; ctx.font = `500 24px ${BODY}`; ctx.fillText(wl, 100, 168); }
+      const wl = [worldLine(s), progressName(s)].filter(Boolean).join('   ◆   '); if (wl){ ctx.fillStyle = SUB; ctx.font = `500 24px ${BODY}`; ctx.fillText(wl, 100, 168); }
       ctx.fillStyle = A; ctx.fillRect(100, 196, 80, 4);
       body(ctx, s, {x:100, y:226, w:1400, maxY:830, storyInHeader:true, ink:INK, muted:light ? '#5a6278' : 'rgba(255,255,255,.62)', accentText:AT,
         chipFill:light ? 'rgba(255,255,255,.7)' : 'rgba(255,255,255,.08)', chipStroke:rgba(A,.75), chipText:INK, bioInk:INK});
@@ -820,7 +830,7 @@ const DESIGNS = {
     ctx.fillStyle = rgba(shade, amt*.18); ctx.fillRect(0,0,W,H);
     // looking-for badge
     if ((s.lookingFor||[]).length){
-      const t = 'Looking for ' + s.lookingFor.slice(0,3).join(' / ');
+      const t = Locale.t('Looking for') + ' ' + choices(s.lookingFor.slice(0,3), LOOKING).join(' / ');
       ctx.font = `700 24px ${BODY}`; const tw = Math.min(ctx.measureText(t).width, 620);
       rrPath(ctx, W-80-tw-48, 70, tw+48, 54, 27); ctx.fillStyle = A; ctx.fill();
       ctx.fillStyle = hx(A).reduce((a,v)=>a+v,0) > 520 ? '#141a28' : '#ffffff'; ctx.fillText(ellip(ctx,t,620), W-80-tw-24, 106);
@@ -870,7 +880,7 @@ async function loadIcons(){
   return true;
 }
 const hasIcon = a => !!JOB_ICON[a];
-function drawAlignedIcon(ctx, im, cx, cy, size){
+function drawAlignedIcon(ctx, im, cx, cy, size, src){
   const width = im.naturalWidth || im.width, height = im.naturalHeight || im.height;
   if (!width || !height) return false;
   if (!iconOffsets.has(im)){
@@ -878,7 +888,7 @@ function drawAlignedIcon(ctx, im, cx, cy, size){
     try {
       const canvas = document.createElement('canvas'); canvas.width=width; canvas.height=height;
       const ctx2 = canvas.getContext('2d', {willReadFrequently:true}); ctx2.drawImage(im,0,0);
-      offset = IconLayout.bounds(ctx2.getImageData(0,0,width,height).data, width, height);
+      offset = IconLayout.opticalOffset(ctx2.getImageData(0,0,width,height).data, width, height, IconLayout.framedSource(src));
     } catch {}
     iconOffsets.set(im, offset);
   }
@@ -887,7 +897,7 @@ function drawAlignedIcon(ctx, im, cx, cy, size){
   return true;
 }
 function drawJobIcon(ctx, job, cx, cy, size){
-  return JOB_ICON[job] ? drawAlignedIcon(ctx, JOB_ICON[job], cx, cy, size) : false;
+  return JOB_ICON[job] ? drawAlignedIcon(ctx, JOB_ICON[job], cx, cy, size, ICON_SRC[job]) : false;
 }
 function jobDisc(ctx, s, abbr, cx, cy, r){
   const j = JOB[abbr], rc = ROLES[j.role].c;
@@ -917,7 +927,7 @@ function cellFill(ctx, im, r, pos, i, A){
   if (im){ const bg = portraitBgOf(S_render); if (bg){ ctx.fillStyle = bg; ctx.fillRect(r.x, r.y, r.w, r.h); } return drawCover(ctx, im, r, pos.x, pos.y, pos.z, pos.tr); }
   ctx.fillStyle = mix(A,'#ffffff',.72); ctx.fillRect(r.x, r.y, r.w, r.h);
   ctx.fillStyle = mix(A,'#2a2233',.3); ctx.font = `600 26px ${BODY}`; ctx.textAlign = 'center';
-  ctx.fillText(`Photo ${i+1}`, r.x + r.w/2, r.y + r.h/2); ctx.font = `400 20px ${BODY}`; ctx.fillText('Tap to add', r.x + r.w/2, r.y + r.h/2 + 32); ctx.textAlign = 'left';
+  ctx.fillText(Locale.t('Photo') + ' ' + (i+1), r.x + r.w/2, r.y + r.h/2); ctx.font = `400 20px ${BODY}`; ctx.fillText(Locale.t('Tap to add'), r.x + r.w/2, r.y + r.h/2 + 32); ctx.textAlign = 'left';
 }
 
 /* ---------- Stickers (original vector shapes, drawn in a 100×100 box centred on 0,0) ---------- */
@@ -1039,7 +1049,7 @@ cust.querySelector('input').oninput = e => { S.accent = e.target.value; syncAcce
 function syncAccent(){ let hit=false; swEl.querySelectorAll('.sw[data-c]').forEach(b => { const on = b.dataset.c === S.accent; hit ||= on; b.setAttribute('aria-checked', on); }); cust.setAttribute('aria-checked', !hit); if(!hit) cust.querySelector('input').value = S.accent; }
 
 // Selects
-const fillSelect = (el, opts, ph) => { el.innerHTML = `<option value="">${ph}</option>` + opts.map(o => `<option>${o}</option>`).join(''); };
+const fillSelect = (el, opts, ph) => { el.innerHTML = `<option value="">${ph}</option>` + opts.map(o => `<option value="${o}">${o}</option>`).join(''); };
 fillSelect($('progress'), PROGRESS, '—');
 $('mainJob').innerHTML = '<option value="">—</option>' + Object.entries(ROLES).map(([r,v]) => `<optgroup label="${v.n}">` + JOBS.filter(j=>j[2]===r).map(j=>`<option value="${j[0]}">${j[1]}${j[4] ? ' (Evercold)' : ''}</option>`).join('') + '</optgroup>').join('');
 const REGION = {Aether:'North America', Crystal:'North America', Dynamis:'North America', Primal:'North America', Chaos:'Europe', Light:'Europe', Materia:'Oceania', Elemental:'Japan', Gaia:'Japan', Mana:'Japan', Meteor:'Japan'};
@@ -1301,6 +1311,7 @@ function renderBadges(){
   const box = $('badgePalette'); box.innerHTML = ''; S.badges = S.badges || [];
   const all = [...BADGES, ...S.badges.filter(b => !BADGES.includes(b))];
   all.forEach(txt => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = txt;
+    if (!BADGES.includes(txt)) b.dataset.userText = '';
     b.setAttribute('aria-pressed', S.badges.includes(txt));
     b.onclick = () => { S.badges = S.badges.includes(txt) ? S.badges.filter(x => x !== txt) : [...S.badges, txt]; renderBadges(); update(); };
     box.append(b); });
@@ -1345,11 +1356,11 @@ document.addEventListener('keydown', e => {
 
 // ---------- Lodestone import ----------
 // Runs on the Lodestone page itself (as a bookmark). Keep explicit semicolons: it is collapsed to one line.
-async function lsBookmarklet(){
+async function lsBookmarklet(messages){
   const q = s => document.querySelector(s);
   const t = s => ((q(s) && q(s).innerText) || '').trim();
   const m = location.href.match(/lodestone\/character\/(\d+)/);
-  if (!m) { alert('Open your character page on the Lodestone first, then click this bookmark again.'); return; }
+  if (!m) { alert(messages.open); return; }
   const d = {v:1, id:m[1], name:t('.frame__chara__name'), title:t('.frame__chara__title'), world:t('.frame__chara__world'),
     race:(t('.character-block__name').split('\n')[0] || ''), bio:t('.character__selfintroduction'), fc:t('.character__freecompany__name h4 a'), jobs:{}};
   document.querySelectorAll('.character__level__list li, .character__job li').forEach(li => {
@@ -1361,12 +1372,20 @@ async function lsBookmarklet(){
   const p = q('.js__image_popup img') || q('.character__detail__image img');
   if (p) { d.portraitUrl = p.src; try { const b = await (await fetch(p.src)).blob(); d.portrait = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }); } catch (e) {} }
   const s = 'AETHERCARD:' + JSON.stringify(d);
-  try { await navigator.clipboard.writeText(s); alert('Copied! Go back to Aethercard and paste into the import box.'); }
-  catch (e) { prompt('Copy all of this, then paste it into Aethercard:', s); }
+  try { await navigator.clipboard.writeText(s); alert(messages.copied); }
+  catch (e) { prompt(messages.copy, s); }
 }
-const BM = 'javascript:(' + lsBookmarklet.toString().replace(/\s+/g, ' ') + ')();';
-$('bmCode').textContent = BM;
-$('bmLink').href = 'javascript:' + encodeURIComponent('(' + lsBookmarklet.toString().replace(/\s+/g, ' ') + ')();');
+function refreshBookmarklet(){
+  const messages={
+    open:Locale.t('Open your character page on the Lodestone first, then click this bookmark again.'),
+    copied:Locale.t('Copied! Go back to Aethercard and paste into the import box.'),
+    copy:Locale.t('Copy all of this, then paste it into Aethercard:')
+  };
+  const code='('+lsBookmarklet.toString().replace(/\s+/g,' ')+')('+JSON.stringify(messages)+');';
+  $('bmCode').textContent='javascript:'+code;
+  $('bmLink').href='javascript:'+encodeURIComponent(code);
+}
+refreshBookmarklet();
 $('bmLink').onclick = e => { e.preventDefault(); toast('Drag this button to your bookmarks bar instead of clicking it.'); };
 
 document.querySelectorAll('#lsTabs .chip').forEach(b => b.onclick = () => {
@@ -1514,7 +1533,7 @@ $('iconFiles').onchange = async e => {
 };
 $('iconClear').onclick = async () => {
   if (!Object.keys(store.get('aethercard.icons', {})).length) return;
-  if (!confirm('Remove imported icon overrides?')) return;
+  if (!confirm(Locale.t('Remove imported icon overrides?'))) return;
   store.set('aethercard.icons', {});
   if (S.iconSet === 'custom') S.iconSet = DEFAULT_ICON_SET;
   $('iconSet').value = S.iconSet;
@@ -1527,7 +1546,7 @@ function renderPickerIcons(){
     if (im){
       const canvas = document.createElement('canvas'); canvas.width = canvas.height = 40;
       canvas.setAttribute('aria-hidden', 'true');
-      drawAlignedIcon(canvas.getContext('2d'), im, 20, 20, 38);
+      drawAlignedIcon(canvas.getContext('2d'), im, 20, 20, 38, ICON_SRC[b.dataset.j]);
       b.append(canvas);
     }
     b.append(b.dataset.label);
@@ -1556,7 +1575,9 @@ function openLib(){
     const f = document.createElement('figure');
     f.innerHTML = `<img alt=""><figcaption><div class="nm"></div><div class="sub"></div><div class="row"><button class="btn small primary" data-a="open">Open</button><button class="btn small" data-a="dup">Duplicate</button><button class="btn small danger" data-a="del">Delete</button></div></figcaption>`;
     f.querySelector('img').src = c.thumb; f.querySelector('.nm').textContent = c.name || 'Untitled';
-    f.querySelector('.sub').textContent = `${DESIGNS[c.design]?.label || ''}${c.id === S.id ? ' — editing now' : ''}`;
+    f.querySelector('.nm').dataset.userText = '';
+    f.querySelector('.sub').dataset.userText = '';
+    f.querySelector('.sub').textContent = Locale.t(DESIGNS[c.design]?.label || '') + (c.id === S.id ? ' — ' + Locale.t('editing now') : '');
     const open = async (copy) => { const {thumb:_, saved:__, ...st} = c; S = hydrateCard(st); ACTIVE_SLOT = 0; if (copy){ S.id = null; S.name = (S.name||'Untitled') + ' (copy)'; } await loadAll(); await loadIcons(); renderPickerIcons(); syncForm(); update(); $('libDialog').close(); toast(copy ? 'Duplicated — save to keep it' : 'Card opened'); };
     f.querySelector('img').onclick = () => open(false);
     f.querySelector('[data-a=open]').onclick = () => open(false);
@@ -1697,7 +1718,12 @@ $('zipIn').onchange = async e => {
 };
 
 // Toast
-let tt = 0; function toast(m){ const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), Math.max(2200, m.length * 55)); }
+let tt = 0; function toast(m){ const t = $('toast'); t.textContent = Locale.t(m); t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), Math.max(2200, m.length * 55)); }
+
+Locale.start();
+document.addEventListener('aethercard:language', () => {
+  refreshBookmarklet(); renderBadges(); syncPhotoControls(); syncAnim(); update();
+});
 
 // Boot
 (async () => {
