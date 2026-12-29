@@ -49,7 +49,7 @@ test('framed symbols are measured independently of their tile edges',()=>{
   for (let y=20;y<40;y++) for (let x=40;x<60;x++) pixels.set([35,35,35,255],(y*width+x)*4);
   const offset=layout.framedOffset(pixels,width,height,'4');
   assert.ok(offset.y>0 && offset.x===0);
-  assert.equal(offset.y,4);
+  assert.equal(offset.y,20);
 });
 test('every resolved icon in every bundled set has a finite bounded correction',async()=>{
   const app=await readFile(new URL('scripts/app.js',root),'utf8');
@@ -66,10 +66,14 @@ test('every resolved icon in every bundled set has a finite bounded correction',
       if (!decoded.has(src)) decoded.set(src,decodePng(await readFile(new URL(src,root))));
       const {width,height,data}=decoded.get(src), kind=layout.frameKind(src);
       const offset=kind ? layout.framedOffset(data,width,height,kind) : layout.opticalOffset(data,width,height);
-      const maxX=kind ? .025 : .12, maxY=kind ? .04 : .12;
+      const maxX=.12, maxY=.12;
       assert.ok(Number.isFinite(offset.x) && Math.abs(offset.x)<=width*maxX+.001,set+':'+job);
       assert.ok(Number.isFinite(offset.y) && Math.abs(offset.y)<=height*maxY+.001,set+':'+job);
-      if (!kind){
+      if (kind){
+        const center=layout.framedCenter(data,width,height,kind);
+        assert.ok(Math.abs(center.x+offset.x-width/2)<.001,set+':'+job+' framed x');
+        assert.ok(Math.abs(center.y+offset.y-height/2)<.001,set+':'+job+' framed y');
+      } else {
         let peak=0, top=height, bottom=0;
         for (let i=3;i<data.length;i+=4) peak=Math.max(peak,data[i]);
         for (let y=0;y<height;y++) for (let x=0;x<width;x++){

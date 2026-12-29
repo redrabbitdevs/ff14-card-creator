@@ -47,7 +47,7 @@
   }
   // Measure the symbol inside each framed tile. Keep the original artwork
   // intact when drawing so its borders and shading remain crisp.
-  function framedOffset(data,width,height,kind){
+  function framedCenter(data,width,height,kind){
     const edge=kind==='4' ? .055 : kind==='3' ? .17 : .12;
     const margin=kind==='4' ? .10 : kind==='3' ? .19 : .15;
     const verticalMargin=kind==='3' ? .17 : .11;
@@ -66,10 +66,12 @@
         weights[p]=ink*data[i+3]/255;
       }
     }
-    const center=inkCenter(weights,width,height);
-    // Tile edges are conspicuous. Limit movement to keep them on the grid.
-    return {x:clamp(width/2-center.x,-width*.025,width*.025),
-      y:clamp(height/2-center.y,-height*.04,height*.04)};
+    return inkCenter(weights,width,height);
+  }
+  function framedOffset(data,width,height,kind){
+    const center=framedCenter(data,width,height,kind);
+    // Move the complete tile so its measured symbol meets the text centre.
+    return {x:width/2-center.x, y:height/2-center.y};
   }
   // Canvas text metrics describe the ink, including descenders.
   function textCenter(ctx, lines){
@@ -84,5 +86,5 @@
     }
     ctx.restore(); return (top+bottom)/2;
   }
-  root.IconLayout = Object.freeze({sources, bounds, opticalOffset, framedSource, frameKind, framedOffset, inkCenter, textCenter});
+  root.IconLayout = Object.freeze({sources, bounds, opticalOffset, framedSource, frameKind, framedCenter, framedOffset, inkCenter, textCenter});
 })(globalThis);
