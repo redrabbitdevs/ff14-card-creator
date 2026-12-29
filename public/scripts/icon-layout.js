@@ -24,33 +24,26 @@
   }
   const luminance=(r,g,b) => .2126*r+.7152*g+.0722*b;
   const clamp=(v,lo,hi) => Math.max(lo,Math.min(hi,v));
-  // Weight visible ink more strongly than a translucent halo. Combine the
-  // ink centroid with its bounds so long, thin tips do not dominate.
+  // Use the bounds of the strong symbol pixels. The centre of visual mass
+  // can be far from the middle for icons with a thin stem or pointed tip.
   function inkCenter(weights,width,height){
-    let sum=0,sx=0,sy=0, left=width,right=0,top=height,bottom=0, peak=0;
+    let peak=0, left=width,right=0,top=height,bottom=0;
     for (const w of weights) peak=Math.max(peak,w);
+    if (!peak) return {x:width/2,y:height/2};
     for (let y=0;y<height;y++) for (let x=0;x<width;x++){
-      const w=weights[y*width+x];
-      sum+=w; sx+=w*(x+.5); sy+=w*(y+.5);
-      if (w>peak*.12){
-        left=Math.min(left,x); right=Math.max(right,x+1);
-        top=Math.min(top,y); bottom=Math.max(bottom,y+1);
-      }
+      if (weights[y*width+x]<peak*.5) continue;
+      left=Math.min(left,x); right=Math.max(right,x+1);
+      top=Math.min(top,y); bottom=Math.max(bottom,y+1);
     }
-    if (!sum || !right) return {x:width/2,y:height/2};
-    return {x:.65*sx/sum+.35*(left+right)/2, y:.65*sy/sum+.35*(top+bottom)/2};
+    return {x:(left+right)/2,y:(top+bottom)/2};
   }
+  // Centre the solid silhouette. Faint glows and shadows can be asymmetric
+  // and should not pull the visible symbol away from the text group.
   function opticalOffset(data,width,height){
-    const weights=new Float32Array(width*height);
-    for (let p=0;p<weights.length;p++){
-      const i=p*4, alpha=data[i+3]/255;
-      // Dark opaque outlines still contribute to the shape.
-      const brightness=luminance(data[i],data[i+1],data[i+2]);
-      weights[p]=alpha*alpha*(.3+ .7*brightness/255);
-    }
-    const center=inkCenter(weights,width,height);
-    return {x:clamp(width/2-center.x,-width*.12,width*.12),
-      y:clamp(height/2-center.y,-height*.12,height*.12)};
+    let peak=0;
+    for (let i=3;i<data.length;i+=4) peak=Math.max(peak,data[i]);
+    if (!peak) return {x:0,y:0};
+    return bounds(data,width,height,peak*.9-0.001);
   }
   // Measure the symbol inside each framed tile. Keep the original artwork
   // intact when drawing so its borders and shading remain crisp.
