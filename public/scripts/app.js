@@ -436,8 +436,9 @@ function body(ctx, s, o){
   if (hasMain){
     const j = JOB[s.mainJob];
     const label = Locale.t('Main job') + (lv0 ? `  ·  Lv. ${lv0}` : '');
+    // The small MAIN JOB caption sits above the name. Align the icon with
+    // the visible name lettering so the caption cannot pull it upward.
     const center = IconLayout.textCenter(ctx, [
-      {text:label.toUpperCase(), font:`700 14px ${BODY}`, baseline:y+22},
       {text:Locale.t(j.name), font:`600 32px ${BODY}`, baseline:y+58}
     ]);
     jobDisc(ctx, s, s.mainJob, X + 32, center, 32);

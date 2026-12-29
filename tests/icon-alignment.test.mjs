@@ -49,6 +49,15 @@ test('text centre uses both label and name ink, including descenders',()=>{
   assert.equal(layout.textCenter(ctx,[{text:'MAIN JOB',font:'700 14px sans-serif',baseline:22},
     {text:'White Mage',font:'600 32px sans-serif',baseline:58}]),38.5);
 });
+test('main-job icon is anchored to the job name, excluding the caption',async()=>{
+  const app=await readFile(new URL('scripts/app.js',root),'utf8');
+  const start=app.indexOf('// The small MAIN JOB caption');
+  const end=app.indexOf('jobDisc(ctx, s, s.mainJob',start);
+  assert.ok(start>=0 && end>start);
+  const block=app.slice(start,end);
+  assert.match(block,/IconLayout\.textCenter\(ctx, \[\s*\{text:Locale\.t\(j\.name\),[\s\S]*?baseline:y\+58\}\s*\]\)/);
+  assert.doesNotMatch(block,/text:label/);
+});
 test('every icon in every bundled set has a bounded optical correction',async()=>{
   const app=await readFile(new URL('scripts/app.js',root),'utf8');
   const sets=JSON.parse(app.match(/const BUNDLED_ICON_SETS = (.*);/)[1]);
