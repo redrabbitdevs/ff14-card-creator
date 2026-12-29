@@ -436,15 +436,17 @@ function body(ctx, s, o){
   if (hasMain){
     ctx.textBaseline='alphabetic'; ctx.textAlign='left';
     const j = JOB[s.mainJob];
-    const label = Locale.t('Main job') + (lv0 ? `  ·  Lv. ${lv0}` : '');
-    // The small MAIN JOB caption sits above the name. Align the icon with
-    // the visible name lettering so the caption cannot pull it upward.
+    const label = (Locale.t('Main job') + (lv0 ? `  ·  Lv. ${lv0}` : '')).toUpperCase();
+    const name = Locale.t(j.name);
+    const labelFont = `700 14px ${BODY}`, nameFont = `600 32px ${BODY}`;
+    // Align the icon with the combined visible bounds of the caption and name.
     const center = IconLayout.textCenter(ctx, [
-      {text:Locale.t(j.name), font:`600 32px ${BODY}`, baseline:y+58}
+      {text:label, font:labelFont, baseline:y+22},
+      {text:name, font:nameFont, baseline:y+58}
     ]);
     jobDisc(ctx, s, s.mainJob, X + 32, center, 32);
-    ctx.fillStyle = lab; ctx.font = `700 14px ${BODY}`; ctx.save(); spacing(ctx,2.4); ctx.fillText(label.toUpperCase(), X + 80, y + 22); ctx.restore();
-    ctx.fillStyle = o.ink; ctx.font = `600 32px ${BODY}`; ctx.fillText(Locale.t(j.name), X + 80, y + 58);
+    ctx.fillStyle = lab; ctx.font = labelFont; ctx.save(); spacing(ctx,2.4); ctx.fillText(label, X + 80, y + 22); ctx.restore();
+    ctx.fillStyle = o.ink; ctx.font = nameFont; ctx.fillText(name, X + 80, y + 58);
   }
   if (hasSubs){
     const sy = side ? y + 2 : y + (hasMain ? 80 : 0);

@@ -23,14 +23,15 @@ test('text centre uses both label and name ink, including descenders',()=>{
   assert.equal(layout.textCenter(ctx,[{text:'MAIN JOB',font:'700 14px sans-serif',baseline:22},
     {text:'White Mage',font:'600 32px sans-serif',baseline:58}]),38.5);
 });
-test('main-job icon is anchored to the job name, excluding the caption',async()=>{
+test('main-job icon is anchored to the combined caption and name for every set',async()=>{
   const app=await readFile(new URL('scripts/app.js',root),'utf8');
-  const start=app.indexOf('// The small MAIN JOB caption');
+  const start=app.indexOf('// Align the icon with the combined visible bounds');
   const end=app.indexOf('jobDisc(ctx, s, s.mainJob',start);
   assert.ok(start>=0 && end>start);
   const block=app.slice(start,end);
-  assert.match(block,/IconLayout\.textCenter\(ctx, \[\s*\{text:Locale\.t\(j\.name\),[\s\S]*?baseline:y\+58\}\s*\]\)/);
-  assert.doesNotMatch(block,/text:label/);
+  assert.match(block,/IconLayout\.textCenter\(ctx, \[\s*\{text:label, font:labelFont, baseline:y\+22\},\s*\{text:name, font:nameFont, baseline:y\+58\}\s*\]\)/);
+  assert.match(app,/const label = \(Locale\.t\('Main job'\)[\s\S]*?\.toUpperCase\(\);/);
+  assert.match(app,/function jobDisc\(ctx, s, abbr, cx, cy, r\)[\s\S]*?drawJobIcon\(ctx, abbr, cx, cy, r\*2\)/);
 });
 test('framed symbols are measured independently of their tile edges',()=>{
   const width=100,height=100,pixels=new Uint8Array(width*height*4);
