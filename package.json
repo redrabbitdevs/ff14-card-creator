@@ -10,6 +10,8 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "start": "npm run build && node scripts/serve.mjs",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "audit:icons": "node scripts/audit-icon-alignment.mjs",
+    "check:icons": "node scripts/audit-icon-alignment.mjs --check"
   }
 }

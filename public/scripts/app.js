@@ -434,6 +434,7 @@ function body(ctx, s, o){
   // draw jobs
   const y0 = y;
   if (hasMain){
+    ctx.textBaseline='alphabetic'; ctx.textAlign='left';
     const j = JOB[s.mainJob];
     const label = Locale.t('Main job') + (lv0 ? `  ·  Lv. ${lv0}` : '');
     // The small MAIN JOB caption sits above the name. Align the icon with
@@ -885,16 +886,17 @@ function drawAlignedIcon(ctx, im, cx, cy, size, src){
   const width = im.naturalWidth || im.width, height = im.naturalHeight || im.height;
   if (!width || !height) return false;
   if (!iconOffsets.has(im)){
-    let offset = {x:0,y:0};
+    let offset={x:0,y:0};
     try {
-      const canvas = document.createElement('canvas'); canvas.width=width; canvas.height=height;
-      const ctx2 = canvas.getContext('2d', {willReadFrequently:true}); ctx2.drawImage(im,0,0);
-      offset = IconLayout.opticalOffset(ctx2.getImageData(0,0,width,height).data, width, height, IconLayout.framedSource(src));
+      const canvas=document.createElement('canvas'); canvas.width=width; canvas.height=height;
+      const context=canvas.getContext('2d',{willReadFrequently:true}); context.drawImage(im,0,0);
+      const pixels=context.getImageData(0,0,width,height).data, kind=IconLayout.frameKind(src);
+      offset=kind ? IconLayout.framedOffset(pixels,width,height,kind) : IconLayout.opticalOffset(pixels,width,height);
     } catch {}
-    iconOffsets.set(im, offset);
+    iconOffsets.set(im,offset);
   }
-  const offset = iconOffsets.get(im), scale = size / Math.max(width,height);
-  ctx.drawImage(im, cx-width*scale/2+offset.x*scale, cy-height*scale/2+offset.y*scale, width*scale, height*scale);
+  const offset=iconOffsets.get(im), scale=size/Math.max(width,height);
+  ctx.drawImage(im,cx-width*scale/2+offset.x*scale,cy-height*scale/2+offset.y*scale,width*scale,height*scale);
   return true;
 }
 function drawJobIcon(ctx, job, cx, cy, size){

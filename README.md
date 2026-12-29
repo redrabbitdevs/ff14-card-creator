@@ -60,3 +60,7 @@ See [enhancement ideas](docs/ENHANCEMENTS.md) for suggested improvements.
 The Project checks workflow runs the build verification and tests on pushes and pull requests. It also uploads the static site as an artifact on pushes to `main` and on manual runs from the Actions tab. Download `aethercard-static-site` from the workflow run to host the site elsewhere.
 
 The [Pages workflow](.github/workflows/pages.yml) tests and deploys `public/` to [GitHub Pages](https://redrabbitdevs.github.io/ff14-card-creator/) on pushes to `main`. It can also be run manually from the Actions tab on `main`. Set the Pages publishing source to GitHub Actions. Review the artwork rights described in [asset notes](docs/ASSETS.md).
+
+## Icon alignment
+
+The [per-icon alignment audit](docs/icon-alignment-audit.md) lists the drawing adjustments for every job in each set. Run `npm run audit:icons` to regenerate it after changing the icon assets or alignment logic. Run `npm run check:icons` to check it.
