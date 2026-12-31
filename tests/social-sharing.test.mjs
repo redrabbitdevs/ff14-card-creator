@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm';
 
 const publicRoot = new URL('../public/', import.meta.url);
 const read = path => readFile(new URL(path, publicRoot), 'utf8');
+const tags = '#FF14 #FF14キャラカード';
 const site = 'https://redrabbitdevs.github.io/ff14-card-creator/';
 
 test('header links to the creator’s Ko-fi page', async () => {
@@ -36,7 +37,7 @@ test('sharing prepares the visible side locally and supports native and copy act
   const elements = new Map(), revoked = [], shared = [], copied = [], renders = [];
   function element(id) {
     if (!elements.has(id)) elements.set(id, {
-      href: 'https://x.com/intent/tweet?url=' + encodeURIComponent(site),
+      href: 'https://x.com/intent/tweet?text=' + encodeURIComponent(tags),
       handlers: {}, hidden: true, open: false, attributes: {},
       addEventListener(type, fn) { this.handlers[type] = fn; },
       showModal() { this.open = true; },
@@ -70,7 +71,8 @@ test('sharing prepares the visible side locally and supports native and copy act
   assert.equal(element('shareDownload').download, 'Test-Character-card-back.png');
   assert.equal(element('shareNative').hidden, false);
   await element('shareNative').onclick();
-  assert.equal(shared[0].url, site);
+  assert.equal(shared[0].text, tags);
+  assert.equal('url' in shared[0], false);
   assert.equal(shared[0].files[0].type, 'image/png');
   await element('shareCopy').onclick();
   assert.equal(copied[0][0].data['image/png'], png);

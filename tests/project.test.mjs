@@ -46,13 +46,16 @@ test('entry point references existing local styles and scripts', async () => {
   for (const path of paths) assert.ok((await stat(new URL(path, publicRoot))).isFile());
 });
 
-test('X sharing opens a composer with the public site URL', async () => {
+test('X sharing opens a composer with hashtags and no site URL', async () => {
   const html=await read('index.html');
   const link=html.match(/<a class="btn share-x" href="([^"]+)"([^>]*)>/);
   assert.ok(link);
   const url=new URL(link[1]);
   assert.equal(url.origin+url.pathname,'https://x.com/intent/tweet');
-  assert.equal(url.searchParams.get('url'),'https://redrabbitdevs.github.io/ff14-card-creator/');
+  assert.equal(url.searchParams.get('text'),'#FF14 #FF14キャラカード');
+  assert.equal(url.searchParams.has('url'),false);
+  const composer=html.match(/id="shareOpenX" href="([^"]+)"/);
+  assert.equal(new URL(composer[1]).href,url.href);
   assert.match(link[2],/target="_blank"/);
   assert.match(link[2],/rel="noopener noreferrer"/);
   const actions=html.match(/<div class="actions">([\s\S]*?)<\/div>/)[1];

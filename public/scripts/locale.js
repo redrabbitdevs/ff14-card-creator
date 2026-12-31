@@ -11,7 +11,7 @@ Use the device share sheet if available, or copy or download the image and attac
 Use the device share sheet if available. Otherwise, copy or download the image and attach it in the X composer.|利用できる場合は端末の共有機能を使ってください。それ以外の場合は画像をコピーまたはダウンロードしてXの投稿に添付してください。|Utilisez le partage de l’appareil si disponible. Sinon, copiez ou téléchargez l’image et joignez-la à la publication sur X.|Nutze die Freigabefunktion des Geräts, falls verfügbar. Kopiere oder lade das Bild andernfalls herunter und füge es dem Beitrag auf X hinzu.
 After X opens, paste the copied image into the post.|Xが開いたら、コピーした画像を投稿に貼り付けてください。|Une fois X ouvert, collez l’image copiée dans la publication.|Füge das kopierte Bild nach dem Öffnen von X in den Beitrag ein.
 Copy image and open X|画像をコピーしてXを開く|Copier l’image et ouvrir X|Bild kopieren und X öffnen
-Share image and link|画像とリンクを共有|Partager l’image et le lien|Bild und Link teilen
+Share image and tags|画像とタグを共有|Partager l’image et les hashtags|Bild und Hashtags teilen
 Copy image|画像をコピー|Copier l’image|Bild kopieren
 Download PNG|PNGをダウンロード|Télécharger le PNG|PNG herunterladen
 Open X composer|Xの投稿画面を開く|Ouvrir la publication sur X|X-Beitragsfenster öffnen

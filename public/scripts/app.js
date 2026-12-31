@@ -1671,7 +1671,7 @@ $('btnClear').onclick = () => { S = {...BLANK(), id:S.id, stickers:S.stickers, d
 
 // Prepare a PNG locally for sharing the currently visible card side.
 let shareBlob = null, shareUrl = null, shareFile = null, shareGeneration = 0;
-const siteShareUrl = new URL($('shareX').href).searchParams.get('url');
+const sharePostText = new URL($('shareX').href).searchParams.get('text');
 function shareStatus(message){ $('shareStatus').textContent = Locale.t(message); }
 function clearSharePreview(){
   ++shareGeneration;
@@ -1711,7 +1711,7 @@ $('shareX').addEventListener('click', async event => {
     }
     if (typeof File !== 'undefined') {
       shareFile = new File([blob], filename, {type:'image/png'});
-      const data = {files:[shareFile], title:'Aethercard', url:siteShareUrl};
+      const data = {files:[shareFile], title:'Aethercard', text:sharePostText};
       try { $('shareNative').hidden = !(navigator.share && navigator.canShare && navigator.canShare(data)); } catch {}
     }
     shareStatus('Card ready to share.');
@@ -1721,7 +1721,7 @@ $('shareX').addEventListener('click', async event => {
 });
 $('shareNative').onclick = async () => {
   if (!shareFile) return;
-  try { await navigator.share({files:[shareFile], title:'Aethercard', url:siteShareUrl}); }
+  try { await navigator.share({files:[shareFile], title:'Aethercard', text:sharePostText}); }
   catch (error) {
     if (error.name !== 'AbortError') shareStatus('Sharing isn’t available. Copy or download the image instead.');
   }

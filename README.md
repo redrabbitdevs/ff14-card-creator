@@ -30,7 +30,7 @@ For static hosting, run the build and deploy the contents of `public/`. The bund
 - Character details, jobs, levels, interests, availability, and a local card library.
 - Lodestone text or bookmark import with local parsing.
 - PNG previews, browser-dependent video export, and ZIP import/export with images and icons.
-- Share to X prepares the visible card side as a PNG. Supported devices can share the image and site link through the system share sheet. The X composer link copies the image when clipboard access is available, so you can paste it into the post. You can also download the PNG and attach it manually.
+- Share to X prepares the visible card side as a PNG and opens the composer with #FF14 and #FF14キャラカード. Supported devices can share the image and hashtags through the system share sheet. The X composer link copies the image when clipboard access is available, so you can paste it into the post. You can also download the PNG and attach it manually.
 
 ## Project layout
 
