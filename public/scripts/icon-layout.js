@@ -86,5 +86,11 @@
     }
     ctx.restore(); return (top+bottom)/2;
   }
-  root.IconLayout = Object.freeze({sources, bounds, opticalOffset, framedSource, frameKind, framedCenter, framedOffset, inkCenter, textCenter});
+  // Icon slots use design dimensions and never depend on translated text.
+  const jobIconSize=34;
+  function centerTextLines(ctx,lines,centerY){
+    const shift=centerY-textCenter(ctx,lines);
+    return lines.map(line => ({...line,baseline:line.baseline+shift}));
+  }
+  root.IconLayout = Object.freeze({sources, bounds, opticalOffset, framedSource, frameKind, framedCenter, framedOffset, inkCenter, textCenter, centerTextLines, jobIconSize});
 })(globalThis);

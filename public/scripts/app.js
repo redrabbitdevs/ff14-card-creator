@@ -103,11 +103,18 @@ function wrap(ctx, text, x, y, maxW, lh, maxLines){
 /* chips: returns y below the last row, stops before maxY */
 function chips(ctx, items, x, y, maxW, o){
   const h = o.h||40, pad = o.pad||16, gap = o.gap||10;
-  ctx.font = o.font; ctx.textBaseline = 'middle';
   let cx = x, cy = y, drawn = 0;
   for (const it of items){
+    ctx.font=o.font;
     const ico = it.icon && S_render.jobIcons !== false && hasIcon(it.icon);
-    const w = ico ? (it.text ? h + ctx.measureText(it.text).width + pad*.7 : h) : ctx.measureText(it.text).width + pad*2;
+    const captionFont=it.caption ? `700 ${Math.max(8,Math.round(h*.23))}px ${BODY}` : null;
+    let textW=ctx.measureText(it.text||'').width;
+    if (captionFont){
+      ctx.font=captionFont;
+      textW=Math.max(textW,ctx.measureText(it.caption).width);
+      ctx.font=o.font;
+    }
+    const w = ico ? (it.text || it.caption ? h + textW + pad*.7 : h) : textW + pad*2;
     if (cx + w > x + maxW && cx > x){ cx = x; cy += h + gap; }
     if (cy + h > o.maxY) break;
     if (!ico){
@@ -115,11 +122,18 @@ function chips(ctx, items, x, y, maxW, o){
       if (it.fill || o.fill){ ctx.fillStyle = it.fill || o.fill; ctx.fill(); }
       if (o.stroke && !it.fill){ ctx.strokeStyle = o.stroke; ctx.lineWidth = 2; ctx.stroke(); }
     }
-    const baseline = it.text ? cy + h/2 - IconLayout.textCenter(ctx, [{text:it.text, font:o.font, baseline:0}]) : cy+h/2;
-    ctx.textBaseline = 'alphabetic';
-    if (ico){ drawJobIcon(ctx, it.icon, cx + h/2, cy + h/2, h);
-      if (it.text){ ctx.fillStyle = iconInk(); ctx.fillText(it.text, cx + h + 2, baseline); } }
-    else { ctx.fillStyle = it.color || o.color; ctx.fillText(it.text, cx + pad, baseline); }
+    const lines=it.caption
+      ? [{text:it.caption,font:captionFont,baseline:cy+h*.38},{text:it.text,font:o.font,baseline:cy+h*.82}]
+      : [{text:it.text||'',font:o.font,baseline:0}];
+    const group=IconLayout.centerTextLines(ctx,lines,cy+h/2);
+    if (ico) drawJobIcon(ctx,it.icon,cx+h/2,cy+h/2,h);
+    ctx.save(); ctx.textBaseline='alphabetic'; ctx.textAlign='left';
+    ctx.fillStyle=ico ? iconInk() : (it.color || o.color);
+    const tx=ico ? cx+h+2 : cx+pad;
+    for (const line of group){
+      ctx.font=line.font; if (line.text) ctx.fillText(line.text,tx,line.baseline);
+    }
+    ctx.restore();
     cx += w + gap; drawn++;
   }
   ctx.textBaseline = 'alphabetic';
@@ -194,9 +208,13 @@ function timeText(s){
 const lvl = (s,j) => (s.showLevels && s.levels && s.levels[j]) ? ' ' + s.levels[j] : '';
 const progressName = s => PROGRESS.includes(s.progress) ? Locale.t(s.progress) : s.progress;
 const choices = (items, allowed) => (items || []).map(v => allowed.includes(v) ? Locale.t(v) : v);
-const jobChip = (s, j, full) => (s.jobIcons !== false && hasIcon(j))
-  ? {icon:j, text:(full ? Locale.t(JOB[j].name) + lvl(s,j) : lvl(s,j).trim()), fill:ROLES[JOB[j].role].c, color:'#fff'}
-  : {text:(full ? Locale.t(JOB[j].name) : JOB[j].short) + lvl(s,j), fill:ROLES[JOB[j].role].c, color:'#fff'};
+const jobChip = (s, j, full) => {
+  const caption=full && j===s.mainJob ? Locale.t('Main job').toUpperCase() : '';
+  const icon=s.jobIcons !== false && hasIcon(j) ? j : null;
+  const text=full ? Locale.t(JOB[j].name) + lvl(s,j) : icon ? lvl(s,j).trim() : JOB[j].short + lvl(s,j);
+  return {icon, text, caption,
+    fill:ROLES[JOB[j].role].c, color:'#fff'};
+};
 const badgeChips = s => choices(s.badges, BADGES).map(t => ({text:t, fill:s.accent, color:hx(s.accent).reduce((a,v)=>a+v,0) > 520 ? '#141a28' : '#ffffff'}));
 const jobChips = s => s.subJobs.filter(j => j !== s.mainJob && JOB[j]).map(j => jobChip(s, j));
 function optionPills(ctx,items,x,y,maxW,o){
@@ -338,9 +356,7 @@ function jobGroups(ctx, s, X, y, W, o){
     return rows;
   };
   const rowH = sz => sz + (showL ? 18 : 0) + 10, hAt = (sz, R) => R.length*rowH(sz) - 10;
-  const minS = o.minSize || 22, room = o.maxY - y;
-  let size = o.maxSize || 34, rows = layout(size);
-  while (size > minS && hAt(size, rows) > room){ size -= 1; rows = layout(size); }
+  const size=IconLayout.jobIconSize, rows=layout(size);
   if (o.measure) return hAt(size, rows);
   rows.forEach((row, ri) => {
     const ry = y + ri*rowH(size);
@@ -410,48 +426,31 @@ function body(ctx, s, o){
     badgesH = rows*(badgeH+badgeGap)-badgeGap+(o.platePills?12:18); }
   // main job with the other jobs beside it (or below if there's no room)
   const hasMain = s.mainJob && JOB[s.mainJob], hasSubs = !o.platePills && (s.subJobs||[]).some(j => j !== s.mainJob && JOB[j]);
-  ctx.font = `600 32px ${BODY}`; ctx.save(); ctx.font = `700 14px ${BODY}`; spacing(ctx, 2.4);
-  const lv0 = hasMain ? lvl(s, s.mainJob).trim() : '', labelW0 = hasMain ? ctx.measureText((Locale.t('Main job') + (lv0 ? `  ·  Lv. ${lv0}` : '')).toUpperCase()).width : 0; ctx.restore();
-  ctx.font = `600 32px ${BODY}`;
-  const mainW = hasMain ? 80 + Math.max(ctx.measureText(Locale.t(JOB[s.mainJob].name)).width, labelW0) + 36 : 0;
-  const side = false, subX = X, subW = W;
-  const jobsAt = sz => hasSubs ? jobGroups(ctx, s, subX, 0, subW, {...o, maxY:0, measure:true, minSize:sz}) : 0;
-  const jobsBlock = sz => side ? Math.max(72, jobsAt(sz)) + 20 : (hasMain ? 80 : 0) + (hasSubs ? jobsAt(sz) + 20 : 0);
+  const subX=X, subW=W;
+  const jobsAt = () => hasSubs ? jobGroups(ctx,s,subX,0,subW,{...o,measure:true}) : 0;
+  const jobsBlock = () => (hasMain ? 80 : 0) + (hasSubs ? jobsAt()+20 : 0);
   let bioLines = 0; if (s.bio){ ctx.font = `italic 500 22px ${SERIF_I}`; bioLines = Math.min(5, wrappedLineCount(ctx, s.bio, W - 18)); }
   const bioH = n => n ? 12 + 26 + n*27 : 0;
   const stylePillStyle = o.platePills ? {size:17,h:29,pad:10,gap:6,weight:500,minSize:12,minH:21,minPad:7} : {size:18,h:31,pad:12,gap:7,weight:500,minSize:12,minH:22,minPad:7};
   const stylesH = n => styles.length ? (o.platePills ? 40 + platePillHeight(ctx, styles, W, stylePillStyle, n) : fullListHeight(ctx, styles, W, n, 18, '  ·  ', 15) + 40) : 0;
   const avail = o.maxY - y - badgesH - infoH;
-  // most generous plan first; give up play-style lines, then bio lines, then shrink job icons
+  // Keep job icons at their design size while planning the remaining text.
   let plan = null;
-  for (const js of [34, 30, 26, 22]){
-    for (let bl = bioLines; bl >= Math.min(2, bioLines) && !plan; bl--) for (const sl of [3, 2]){
-      if (avail - bioH(bl) - stylesH(sl) >= jobsBlock(js)){ plan = {bl, sl, js}; break; } }
-    if (plan) break;
+  for (let bl=bioLines; bl>=Math.min(2,bioLines) && !plan; bl--) for (const sl of [3,2]){
+    if (avail-bioH(bl)-stylesH(sl)>=jobsBlock()){ plan={bl,sl}; break; }
   }
-  if (!plan) plan = {bl: Math.min(1, bioLines), sl: 2, js: 22};
-  const jobsRoom = avail - bioH(plan.bl) - stylesH(plan.sl);
+  if (!plan) plan={bl:Math.min(1,bioLines),sl:2};
   // draw jobs
   const y0 = y;
   if (hasMain){
-    ctx.textBaseline='alphabetic'; ctx.textAlign='left';
-    const j = JOB[s.mainJob];
-    const label = (Locale.t('Main job') + (lv0 ? `  ·  Lv. ${lv0}` : '')).toUpperCase();
-    const name = Locale.t(j.name);
-    const labelFont = `700 14px ${BODY}`, nameFont = `600 32px ${BODY}`;
-    // Align the icon with the combined visible bounds of the caption and name.
-    const center = IconLayout.textCenter(ctx, [
-      {text:label, font:labelFont, baseline:y+22},
-      {text:name, font:nameFont, baseline:y+58}
-    ]);
-    jobDisc(ctx, s, s.mainJob, X + 32, center, 32);
-    ctx.fillStyle = lab; ctx.font = labelFont; ctx.save(); spacing(ctx,2.4); ctx.fillText(label, X + 80, y + 22); ctx.restore();
-    ctx.fillStyle = o.ink; ctx.font = nameFont; ctx.fillText(name, X + 80, y + 58);
+    drawMainJobGroup(ctx,s,{
+      x:X, iconSize:64, gap:16, labelBaseline:y+22, nameBaseline:y+58,
+      labelColor:lab, nameColor:o.ink
+    });
   }
   if (hasSubs){
-    const sy = side ? y + 2 : y + (hasMain ? 80 : 0);
-    const room = side ? jobsRoom - 20 : jobsRoom - 20 - (hasMain ? 80 : 0);
-    const end = jobGroups(ctx, s, subX, sy, subW, {...o, maxY: sy + Math.max(0, room), minSize: plan.js, maxSize: 34}); // always drawn, at least at the smallest size
+    const sy=y+(hasMain ? 80 : 0);
+    const end=jobGroups(ctx,s,subX,sy,subW,o);
     y = Math.max(y0 + (hasMain ? 72 : 0), end) + 20;
   } else if (hasMain) y += 80;
   if ((s.badges||[]).length){
@@ -708,13 +707,15 @@ const DESIGNS = {
     let g = ctx.createLinearGradient(0,H*.42,0,H); g.addColorStop(0,'rgba(8,10,20,0)'); g.addColorStop(.45,'rgba(8,10,20,.72)'); g.addColorStop(1,'rgba(8,10,20,.95)');
     ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
     g = ctx.createLinearGradient(0,0,0,220); g.addColorStop(0,'rgba(8,10,20,.55)'); g.addColorStop(1,'rgba(8,10,20,0)'); ctx.fillStyle = g; ctx.fillRect(0,0,W,220);
-    const wl = worldLine(s);
-    if (wl){ ctx.font = `600 24px ${BODY}`; spacing(ctx,2.5); const t = wl.toUpperCase(); const tw = ctx.measureText(t).width;
-      ctx.strokeStyle = rgba('#ffffff',.7); ctx.lineWidth = 2; rrPath(ctx, 56, 56, tw + 44, 52, 26); ctx.stroke();
+    const wl = worldLine(s), hasMain=s.mainJob && JOB[s.mainJob];
+    if (wl){ ctx.font = `600 24px ${BODY}`; spacing(ctx,2.5); const t = ellip(ctx,wl.toUpperCase(),hasMain?430:W-160); const tw = ctx.measureText(t).width;
+      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2; rrPath(ctx, 56, 56, tw + 44, 52, 26); ctx.stroke();
       ctx.fillStyle = '#fff'; ctx.fillText(t, 78, 90); spacing(ctx,0); }
-    if (s.mainJob && JOB[s.mainJob]){ const j = JOB[s.mainJob];
-      if (!(s.jobIcons !== false && hasIcon(s.mainJob))){ ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(W-100, 82, 56, 0, Math.PI*2); ctx.stroke(); }
-      jobDisc(ctx, s, s.mainJob, W-100, 82, 46); }
+    if (hasMain) drawMainJobGroup(ctx,s,{
+      x:W-54, align:'right', iconSize:92, gap:12, centerY:82,
+      labelBaseline:70, nameBaseline:103, nameFont:`600 28px ${BODY}`,
+      labelColor:'#fff', nameColor:'#fff'
+    });
     const X = 64, Wc = W - 128;
     let y = 900;
     if (s.title){ ctx.fillStyle = mix(A,'#ffffff',.35); ctx.font = `italic 500 42px ${SERIF_I}`; ctx.fillText(ellip(ctx,s.title,Wc), X, y); y += 18; }
@@ -724,9 +725,7 @@ const DESIGNS = {
     y += 56;
     const meta = [progressName(s)].filter(Boolean).join('   /   ');
     if (meta){ ctx.fillStyle = '#d5dbea'; ctx.font = `500 26px ${BODY}`; ctx.fillText(ellip(ctx,meta,Wc), X, y + 10); y += 36; }
-    const jobs = [];
-    if (s.mainJob && JOB[s.mainJob]) jobs.push(jobChip(s, s.mainJob, true));
-    jobs.push(...jobChips(s));
+    const jobs = jobChips(s);
     if (jobs.length) y = chips(ctx, jobs, X, y + 8, Wc, {h:44, pad:16, gap:8, font:`700 22px ${BODY}`, maxY:H-60}) + 14;
     if ((s.badges||[]).length) y = chips(ctx, badgeChips(s), X, y, Wc, {h:42, pad:16, gap:8, font:`700 22px ${BODY}`, maxY:H-60}) + 14;
     if (s.styles.length) y = chips(ctx, choices(s.styles, STYLES).map(text=>({text})), X, y, Wc, {h:42, pad:16, gap:8, font:`500 22px ${BODY}`, fill:'rgba(255,255,255,.1)', stroke:rgba(A,.7), color:'#fff', maxY:H-60}) + 14;
@@ -903,6 +902,24 @@ function drawAlignedIcon(ctx, im, cx, cy, size, src){
 }
 function drawJobIcon(ctx, job, cx, cy, size){
   return JOB_ICON[job] ? drawAlignedIcon(ctx, JOB_ICON[job], cx, cy, size, ICON_SRC[job]) : false;
+}
+// Draw the caption and job name as one text group beside a fixed-size icon.
+function drawMainJobGroup(ctx,s,o){
+  const j=JOB[s.mainJob]; if (!j) return;
+  const label=(Locale.t('Main job')+(lvl(s,s.mainJob).trim() ? `  ·  Lv. ${lvl(s,s.mainJob).trim()}` : '')).toUpperCase();
+  const labelFont=`700 14px ${BODY}`, nameFont=o.nameFont || `600 32px ${BODY}`;
+  let lines=[{text:label,font:labelFont,baseline:o.labelBaseline},
+    {text:Locale.t(j.name),font:nameFont,baseline:o.nameBaseline}];
+  if (Number.isFinite(o.centerY)) lines=IconLayout.centerTextLines(ctx,lines,o.centerY);
+  const center=IconLayout.textCenter(ctx,lines), right=o.align==='right';
+  const iconX=o.x+(right ? -1 : 1)*o.iconSize/2;
+  const textX=o.x+(right ? -1 : 1)*(o.iconSize+o.gap);
+  jobDisc(ctx,s,s.mainJob,iconX,center,o.iconSize/2);
+  ctx.save(); ctx.textBaseline='alphabetic'; ctx.textAlign=right?'right':'left';
+  ctx.font=labelFont; ctx.fillStyle=o.labelColor; spacing(ctx,2.4);
+  ctx.fillText(lines[0].text,textX,lines[0].baseline);
+  spacing(ctx,0); ctx.font=nameFont; ctx.fillStyle=o.nameColor;
+  ctx.fillText(lines[1].text,textX,lines[1].baseline); ctx.restore();
 }
 function jobDisc(ctx, s, abbr, cx, cy, r){
   const j = JOB[abbr], rc = ROLES[j.role].c;
