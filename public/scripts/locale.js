@@ -3,6 +3,13 @@
   const rows = `Language|言語|Langue|Sprache
 character cards for Eorzea|エオルゼアのキャラクターカード|Cartes de personnage pour Éorzéa|Charakterkarten für Eorzea
 New card|新しいカード|Nouvelle carte|Neue Karte
+Share to X|Xで共有|Partager sur X|Auf X teilen
+Unsaved changes|未保存の変更|Modifications non enregistrées|Ungespeicherte Änderungen
+This card has changes. Save it before creating a new card?|このカードには変更があります。新しいカードを作成する前に保存しますか？|Cette carte a été modifiée. L’enregistrer avant de créer une nouvelle carte ?|Diese Karte wurde geändert. Vor dem Erstellen einer neuen Karte speichern?
+Cancel|キャンセル|Annuler|Abbrechen
+Discard changes|変更を破棄|Ignorer les modifications|Änderungen verwerfen
+Save and create new|保存して新規作成|Enregistrer et créer une carte|Speichern und neue Karte erstellen
+Couldn’t save the card. Please try again.|カードを保存できませんでした。もう一度お試しください。|Impossible d’enregistrer la carte. Réessayez.|Die Karte konnte nicht gespeichert werden. Bitte erneut versuchen.
 My cards|マイカード|Mes cartes|Meine Karten
 Save as ZIP|ZIPで保存|Enregistrer en ZIP|Als ZIP speichern
 Download this card and all its images as a ZIP|カードと画像をZIPでダウンロード|Télécharger la carte et ses images en ZIP|Karte und Bilder als ZIP herunterladen

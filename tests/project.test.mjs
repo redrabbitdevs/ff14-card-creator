@@ -45,3 +45,14 @@ test('entry point references existing local styles and scripts', async () => {
   assert.equal(paths.length, 6);
   for (const path of paths) assert.ok((await stat(new URL(path, publicRoot))).isFile());
 });
+
+test('X sharing opens a composer with the public site URL', async () => {
+  const html=await read('index.html');
+  const link=html.match(/<a class="btn share-x" href="([^"]+)"([^>]*)>/);
+  assert.ok(link);
+  const url=new URL(link[1]);
+  assert.equal(url.origin+url.pathname,'https://x.com/intent/tweet');
+  assert.equal(url.searchParams.get('url'),'https://redrabbitdevs.github.io/ff14-card-creator/');
+  assert.match(link[2],/target="_blank"/);
+  assert.match(link[2],/rel="noopener noreferrer"/);
+});

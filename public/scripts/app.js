@@ -1582,16 +1582,34 @@ function renderPickerIcons(){
 // Library
 const LIB = 'aethercard.cards';
 const lib = () => store.get(LIB, []);
+// Keep a compact fingerprint so photos are not duplicated in browser storage.
+function cardFingerprint(card){
+  const {id,thumb,saved,...content}=card;
+  const json=JSON.stringify(content,(_key,value) => value && typeof value === 'object' && !Array.isArray(value)
+    ? Object.fromEntries(Object.keys(value).sort().map(k => [k,value[k]])) : value);
+  let a=2166136261, b=5381;
+  for (let i=0;i<json.length;i++){ const c=json.charCodeAt(i); a=Math.imul(a^c,16777619); b=Math.imul(b,33)^c; }
+  return json.length+':'+(a>>>0)+':'+(b>>>0);
+}
+let cleanCardKey = null;
+function setCleanCardKey(key){ cleanCardKey=key; store.set('aethercard.clean', {key}); }
+function hasUnsavedChanges(){ return cleanCardKey === null || cardFingerprint(S) !== cleanCardKey; }
 function libCount(){ const n = lib().length; $('libCount').textContent = n ? `(${n})` : ''; }
 function thumb(s){ const c = document.createElement('canvas'); renderTo(c, s, 360/DESIGNS[s.design].W); return c.toDataURL('image/jpeg', .75); }
-$('btnSave').onclick = () => {
-  const cards = lib(); if (!S.id) S.id = 'c' + Date.now().toString(36);
-  const entry = {...S, thumb:thumb(S), saved:Date.now()};
-  const i = cards.findIndex(c => c.id === S.id); if (i >= 0) cards[i] = entry; else cards.unshift(entry);
-  if (store.set(LIB, cards)) { toast(i >= 0 ? 'Card updated' : 'Card saved to My cards'); store.set('aethercard.draft', {...S}); }
-  else toast('Storage is full. Delete a saved card and try again.');
+function saveCurrentCard(){
+  const cards=lib(), id=S.id || 'c'+Date.now().toString(36);
+  let entry;
+  try { entry={...S,id,thumb:thumb(S),saved:Date.now()}; }
+  catch { toast('Couldn’t save the card. Please try again.'); return false; }
+  const i=cards.findIndex(c => c.id === id); if (i >= 0) cards[i]=entry; else cards.unshift(entry);
+  if (!store.set(LIB,cards)){ toast('Storage is full. Delete a saved card and try again.'); return false; }
+  S.id=id; setCleanCardKey(cardFingerprint(S));
+  toast(i >= 0 ? 'Card updated' : 'Card saved to My cards');
+  store.set('aethercard.draft', {...S});
   libCount();
-};
+  return true;
+}
+$('btnSave').onclick = saveCurrentCard;
 function openLib(){
   const grid = $('savedGrid'), cards = lib(); grid.innerHTML = '';
   if (!cards.length){ grid.innerHTML = '<div class="empty">No saved cards yet. Press “Save card” to keep one here — each of your characters can have its own.</div>'; }
@@ -1602,18 +1620,25 @@ function openLib(){
     f.querySelector('.nm').dataset.userText = '';
     f.querySelector('.sub').dataset.userText = '';
     f.querySelector('.sub').textContent = Locale.t(DESIGNS[c.design]?.label || '') + (c.id === S.id ? ' — ' + Locale.t('editing now') : '');
-    const open = async (copy) => { const {thumb:_, saved:__, ...st} = c; S = hydrateCard(st); ACTIVE_SLOT = 0; if (copy){ S.id = null; S.name = (S.name||'Untitled') + ' (copy)'; } await loadAll(); await loadIcons(); renderPickerIcons(); syncForm(); update(); $('libDialog').close(); toast(copy ? 'Duplicated — save to keep it' : 'Card opened'); };
+    const open = async (copy) => { const {thumb:_, saved:__, ...st} = c; S = hydrateCard(st); ACTIVE_SLOT = 0; if (copy){ S.id = null; S.name = (S.name||'Untitled') + ' (copy)'; } await loadAll(); await loadIcons(); renderPickerIcons(); syncForm(); setCleanCardKey(copy ? null : cardFingerprint(S)); update(); $('libDialog').close(); toast(copy ? 'Duplicated — save to keep it' : 'Card opened'); };
     f.querySelector('img').onclick = () => open(false);
     f.querySelector('[data-a=open]').onclick = () => open(false);
     f.querySelector('[data-a=dup]').onclick = () => open(true);
-    f.querySelector('[data-a=del]').onclick = () => { if (!confirm(`Delete “${c.name || 'Untitled'}”?`)) return; store.set(LIB, lib().filter(x => x.id !== c.id)); if (S.id === c.id) S.id = null; libCount(); openLib(); };
+    f.querySelector('[data-a=del]').onclick = () => { if (!confirm(`Delete “${c.name || 'Untitled'}”?`)) return; store.set(LIB, lib().filter(x => x.id !== c.id)); if (S.id === c.id){ S.id = null; setCleanCardKey(null); } libCount(); openLib(); };
     grid.append(f);
   });
   if (!$('libDialog').open) $('libDialog').showModal();
 }
 $('btnLibrary').onclick = openLib;
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
-$('btnNew').onclick = () => { S = {...BLANK(), design:S.design, accent:S.accent, font:S.font, iconSet:S.iconSet}; IMG = null; EXTRA_IMG = []; syncForm(); update(); toast('New blank card'); };
+function createNewCard(){
+  S = {...BLANK(), design:S.design, accent:S.accent, font:S.font, iconSet:S.iconSet};
+  IMG=null; EXTRA_IMG=[]; ACTIVE_SLOT=0; syncForm(); setCleanCardKey(cardFingerprint(S)); update(); toast('New blank card');
+}
+$('btnNew').onclick = () => { if (hasUnsavedChanges()) $('newCardDialog').showModal(); else createNewCard(); };
+$('newCardCancel').onclick = () => $('newCardDialog').close();
+$('newCardDiscard').onclick = () => { $('newCardDialog').close(); createNewCard(); };
+$('newCardSave').onclick = () => { const saved=saveCurrentCard(); $('newCardDialog').close(); if (saved) createNewCard(); };
 $('btnClear').onclick = () => { S = {...BLANK(), id:S.id, stickers:S.stickers, design:S.design, accent:S.accent, font:S.font, img:S.img, extra:S.extra, photoLayouts:S.photoLayouts, iconSet:S.iconSet, look:S.look, collage:S.collage, seamless:S.seamless, copyright:S.copyright}; syncForm(); update(); };
 
 // Export
@@ -1735,7 +1760,7 @@ $('zipIn').onchange = async e => {
     for (const [j, path] of Object.entries(A.icons || {})){ if (!JOB[j]) continue; const d = await readImg(path); if (d){ icons[j] = d; addedIcons++; } }
     if (addedIcons && next.iconSet === 'custom') store.set('aethercard.icons', icons);
     S = next; SIDE = 'front'; SEL = -1; ACTIVE_SLOT = 0;
-    await loadAll(); await loadIcons(); renderPickerIcons(); syncForm(); update();
+    await loadAll(); await loadIcons(); renderPickerIcons(); syncForm(); setCleanCardKey(null); update();
     const missing = [!next.img && A.portrait ? 'portrait' : ''].filter(Boolean);
     toast(`Card loaded${addedIcons ? ` with ${addedIcons} job icons` : ''}${missing.length ? ' (some images were missing)' : ''}. Press Save card to keep it in My cards.`);
   } catch (err){ toast('Couldn’t open that ZIP. Make sure it was saved from Aethercard.'); }
@@ -1755,7 +1780,15 @@ document.addEventListener('aethercard:language', () => {
   if (draft) S = hydrateCard(draft);
   if (!DESIGNS[S.design]) S.design = 'aetheryte';
   await loadAll(); await loadIcons(); renderPickerIcons();
-  syncForm(); libCount(); update();
+  syncForm();
+  const clean=store.get('aethercard.clean', null);
+  if (!draft) setCleanCardKey(cardFingerprint(S));
+  else if (clean && Object.hasOwn(clean,'key')) cleanCardKey=clean.key;
+  else {
+    const saved=S.id && lib().find(c => c.id === S.id);
+    setCleanCardKey(saved ? cardFingerprint(hydrateCard(saved)) : null);
+  }
+  libCount(); update();
   const fams = ['700 40px Cinzel','600 40px "Cormorant Garamond"','italic 500 40px "Cormorant Garamond"','400 20px Outfit','500 20px Outfit','600 20px Outfit','700 20px Outfit','700 40px "Zen Maru Gothic"'];
   try { await Promise.all(fams.map(f => document.fonts.load(f))); } catch {}
   update();
