@@ -12,6 +12,13 @@ async function helper(name, globalName){
 }
 const plain = value => JSON.parse(JSON.stringify(value));
 
+test('photo scale reflects the actual crop and zoom', async()=>{
+  const layout=await helper('photo-layout.js','PhotoLayout');
+  assert.equal(layout.imageScale({w:760,h:900},1600,900,1),1);
+  assert.equal(layout.imageScale({w:760,h:900},1600,900,1.5),1.5);
+  assert.equal(layout.imageScale({w:760,h:900},3200,1800,1),.5);
+});
+
 test('photo transforms are independent across designs and collage slots', async () => {
   const layout = await helper('photo-layout.js', 'PhotoLayout');
   const card = {photoLayouts:{}};

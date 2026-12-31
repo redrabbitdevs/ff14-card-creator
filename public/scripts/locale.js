@@ -66,6 +66,8 @@ Remove screenshot|画像を削除|Retirer la capture|Bild entfernen
 Photo to adjust|調整する写真|Photo à ajuster|Foto zum Anpassen
 Position and zoom are saved separately for each design. In Collage, select a photo or click it on the card to adjust it.|位置とズームはデザインごとに保存されます。コラージュでは写真を選択して調整できます。|La position et le zoom sont enregistrés par design. En collage, sélectionnez une photo ou cliquez dessus pour l’ajuster.|Position und Zoom werden je Design gespeichert. Wähle im Collage-Design ein Foto aus oder klicke darauf.
 Zoom|ズーム|Zoom|Zoom
+This crop enlarges the photo and may look softer. Reduce zoom or use a higher-resolution screenshot.|この切り抜きでは画像が拡大され、ぼやける場合があります。ズームを下げるか、高解像度の画像を使用してください。|Ce recadrage agrandit la photo et peut la rendre moins nette. Réduisez le zoom ou utilisez une capture de plus haute résolution.|Dieser Ausschnitt vergrößert das Foto und kann weicher wirken. Verringere den Zoom oder nutze einen Screenshot mit höherer Auflösung.
+Couldn’t save the draft in this browser. Save a ZIP to keep a copy.|ブラウザーに下書きを保存できませんでした。ZIPで保存してください。|Impossible d’enregistrer le brouillon dans ce navigateur. Enregistrez un ZIP pour conserver une copie.|Der Entwurf konnte im Browser nicht gespeichert werden. Speichere eine ZIP-Datei als Kopie.
 Background behind the photo|写真の背後の色|Fond derrière la photo|Hintergrund hinter dem Foto
 (shows where the photo doesn't reach)|(写真が届かない部分に表示)|(visible là où la photo ne couvre pas)|(sichtbar, wo das Foto nicht reicht)
 Card|カード|Carte|Karte

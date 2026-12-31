@@ -42,7 +42,7 @@ test('entry point references existing local styles and scripts', async () => {
   const html = await read('index.html');
   const paths = [...html.matchAll(/(?:src|href)="([^"]+)"/g)]
     .map(match => match[1]).filter(path => /^(styles|scripts)\//.test(path));
-  assert.equal(paths.length, 6);
+  assert.equal(paths.length, 7);
   for (const path of paths) assert.ok((await stat(new URL(path, publicRoot))).isFile());
 });
 

@@ -121,6 +121,7 @@
         </select></label>
         <div class="sub">Position and zoom are saved separately for each design. In Collage, select a photo or click it on the card to adjust it.</div>
         <label class="f">Zoom <input type="range" id="zoom" min="0.3" max="3" step="0.01" value="1"></label>
+        <div class="sub" id="photoResolutionHint" hidden>This crop enlarges the photo and may look softer. Reduce zoom or use a higher-resolution screenshot.</div>
         <div style="display:grid;gap:6px">
           <span style="font-size:13px;color:var(--muted)">Background behind the photo <span class="sub">(shows where the photo doesn't reach)</span></span>
           <div class="row" id="pbgRow">
@@ -295,6 +296,7 @@
 
 <script src="scripts/icon-assets.js"></script>
 <script src="scripts/photo-layout.js"></script>
+<script src="scripts/card-store.js"></script>
 <script src="scripts/icon-layout.js"></script>
 <script src="scripts/locale.js"></script>
 <script src="scripts/app.js"></script>

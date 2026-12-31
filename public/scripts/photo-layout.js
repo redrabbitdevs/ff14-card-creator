@@ -19,6 +19,9 @@
   function reset(card, design, slot=0){
     return set(card, design, slot, defaults());
   }
+  function imageScale(rect,width,height,zoom=1){
+    return Math.max(rect.w/width,rect.h/height)*(zoom||1);
+  }
   function migrate(card, designs){
     if (card.photoLayouts && typeof card.photoLayouts === 'object') return card;
     card.photoLayouts = {};
@@ -30,5 +33,5 @@
     });
     return card;
   }
-  root.PhotoLayout = Object.freeze({get, set, reset, migrate, defaults});
+  root.PhotoLayout = Object.freeze({get, set, reset, migrate, defaults, imageScale});
 })(globalThis);

@@ -9,12 +9,12 @@ function setup(){
     .map(id=>[id,{open:false,showModal(){this.open=true},close(){this.open=false}}]));
   const storage={}, messages=[];
   const scope={S:{name:'Original',design:'aetheryte',accent:'blue',font:'cinzel',iconSet:'set4'},
-    $:id=>elements[id],store:{set(k,v){if(scope.full)return false; storage[k]=structuredClone(v); return true}},
+    $:id=>elements[id],store:{set(k,v){if(scope.full)return false; storage[k]=structuredClone(v); return true},async flush(){return true}},
     lib:()=>structuredClone(storage.cards||[]),LIB:'cards',thumb:()=>'thumbnail',libCount(){},
     toast:m=>messages.push(m),BLANK:()=>({name:'',id:null}),syncForm(){},update(){},
     IMG:null,EXTRA_IMG:[],ACTIVE_SLOT:0};
   const state=app.slice(app.indexOf('function cardFingerprint('),app.indexOf('function libCount('));
-  const save=app.slice(app.indexOf('function saveCurrentCard('),app.indexOf('function openLib('));
+  const save=app.slice(app.indexOf('async function saveCurrentCard('),app.indexOf('function openLib('));
   const actions=app.slice(app.indexOf('function createNewCard('),app.indexOf("$('btnClear').onclick"));
   runInNewContext(state+save+actions+'; globalThis.markClean=()=>setCleanCardKey(cardFingerprint(S));',scope);
   scope.markClean();
@@ -28,11 +28,11 @@ test('new card prompts only for changes and cancel preserves the card',()=>{
   assert.equal(elements.newCardDialog.open,false);
   elements.btnNew.onclick(); assert.equal(elements.newCardDialog.open,false);
 });
-test('save and discard create a new card, and failed saves preserve edits',()=>{
+test('save and discard create a new card, and failed saves preserve edits',async()=>{
   const {scope,elements,storage}=setup();
-  scope.S.name='Edited'; elements.btnNew.onclick(); scope.full=true; elements.newCardSave.onclick();
+  scope.S.name='Edited'; elements.btnNew.onclick(); scope.full=true; await elements.newCardSave.onclick();
   assert.equal(scope.S.name,'Edited'); assert.equal(elements.newCardDialog.open,false);
-  scope.full=false; elements.btnNew.onclick(); elements.newCardSave.onclick();
+  scope.full=false; elements.btnNew.onclick(); await elements.newCardSave.onclick();
   assert.equal(storage.cards[0].name,'Edited'); assert.equal(scope.S.name,'');
   scope.S.name='Discard me'; elements.btnNew.onclick(); elements.newCardDiscard.onclick();
   assert.equal(scope.S.name,''); assert.equal(storage.cards.length,1);

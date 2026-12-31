@@ -67,10 +67,7 @@ let S = SAMPLE();
 let IMG = null, EXTRA_IMG = [], FILE_SLOT = 0, ACTIVE_SLOT = 0;
 async function loadAll(){ IMG = await loadImage(S.img); EXTRA_IMG = await Promise.all((S.extra||[]).map(e => e ? loadImage(e.src) : null)); }
 
-const store = {
-  get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
-  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
-};
+const store = CardStore.create();
 
 /* ---------- Colour helpers ---------- */
 const hx = h => { h = h.replace('#',''); if (h.length===3) h = h.split('').map(c=>c+c).join(''); const n = parseInt(h,16); return [n>>16&255, n>>8&255, n&255]; };
@@ -150,7 +147,7 @@ function drawCover(ctx, img, r, ox, oy, zoom, tr){
   tr = tr || {};
   const rot = (tr.rot || 0) * Math.PI/180;
   // size is set by zoom only, not by rotation
-  const sc = Math.max(r.w/img.width, r.h/img.height) * (zoom||1), dw = img.width*sc, dh = img.height*sc;
+  const sc = PhotoLayout.imageScale(r,img.width,img.height,zoom), dw = img.width*sc, dh = img.height*sc;
   const cx = r.x + r.w/2 + (ox||0)*r.w, cy = r.y + r.h/2 + (oy||0)*r.h;
   const L = S_render.look || {}, f = [];
   if (PRESETS[L.p]) f.push(PRESETS[L.p]);
@@ -160,6 +157,8 @@ function drawCover(ctx, img, r, ox, oy, zoom, tr){
   if (L.blur) f.push(`blur(${(L.blur * Math.max(r.w, r.h) / 1000).toFixed(2)}px)`);
   const prev = ctx.filter || 'none';
   ctx.save();
+  ctx.imageSmoothingEnabled=true;
+  ctx.imageSmoothingQuality='high';
   if (f.length) try { ctx.filter = (prev !== 'none' ? prev + ' ' : '') + f.join(' '); } catch {}
   ctx.translate(cx, cy); ctx.rotate(rot); ctx.scale(tr.fh ? -1 : 1, tr.fv ? -1 : 1);
   ctx.drawImage(img, -dw/2, -dh/2, dw, dh);
@@ -1029,17 +1028,25 @@ function loop(ts){
   animId = requestAnimationFrame(loop);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) ensureAnim(); });
-let raf = 0, thumbTimer = 0, SEL = -1, SIDE = 'front';
+let raf = 0, thumbTimer = 0, draftTimer = 0, draftStorageFailed = false, SEL = -1, SIDE = 'front';
 function syncSides(){ const b = !!DESIGNS[S.design].back; if (!b) SIDE = 'front'; $('sides').classList.toggle('on', b); $('sides').querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x.dataset.side === SIDE)); }
 $('sides').querySelectorAll('.chip').forEach(x => x.onclick = () => { SIDE = x.dataset.side; SEL = -1; syncToolbar(); syncSides(); update(); });
 function update(){
   $('removeImg').disabled = !photoSource(activePhotoSlot());
+  syncPhotoResolutionHint();
   cancelAnimationFrame(raf);
   raf = requestAnimationFrame(() => paintPreview());
   clearTimeout(thumbTimer); thumbTimer = setTimeout(drawThumbs, 300);
-  store.set('aethercard.draft', {...S});
+  clearTimeout(draftTimer); draftTimer=setTimeout(persistDraft,300);
   counts();
 }
+async function persistDraft(){
+  clearTimeout(draftTimer); draftTimer=0;
+  const ok=store.set('aethercard.draft',{...S}) && await store.flush('aethercard.draft');
+  if (!ok && !draftStorageFailed) toast('Couldn’t save the draft in this browser. Save a ZIP to keep a copy.');
+  draftStorageFailed=!ok;
+}
+window.addEventListener('pagehide',()=>{ if (draftTimer) persistDraft(); });
 function counts(){
   $('jobCount').textContent = (S.mainJob ? 1 : 0) + S.subJobs.length ? `${(S.mainJob?1:0) + S.subJobs.filter(j=>j!==S.mainJob).length} selected` : '';
   $('styleCount').textContent = S.styles.length ? `${S.styles.length} selected` : '';
@@ -1116,6 +1123,13 @@ function hydrateCard(raw){
 }
 function activePhotoSlot(){ return S.design === 'collage' ? ACTIVE_SLOT : 0; }
 function photoSource(slot){ return slot === 0 ? S.img : S.extra?.[slot-1]?.src; }
+function syncPhotoResolutionHint(){
+  const slot=activePhotoSlot(), image=slotImg(slot);
+  const rect=S.design==='collage' ? collageCells(S)[slot] : DESIGNS[S.design].portrait;
+  const zoom=PhotoLayout.get(S,S.design,slot).zoom;
+  const enlarged=image && rect && PhotoLayout.imageScale(rect,image.width,image.height,zoom)>1.01;
+  $('photoResolutionHint').hidden=!enlarged;
+}
 function syncPhotoControls(){
   const collage = S.design === 'collage';
   const count = collage ? (COLLAGE[S.collage] || COLLAGE.hero).length : 1;
@@ -1128,6 +1142,7 @@ function syncPhotoControls(){
   $('flipH').setAttribute('aria-pressed', p.flipH); $('flipV').setAttribute('aria-pressed', p.flipV);
   $('removeImg').disabled = !photoSource(activePhotoSlot());
   $('uploadPhoto').textContent = collage ? 'Upload selected photo' : 'Upload screenshot';
+  syncPhotoResolutionHint();
 }
 $('photoTarget').onchange = e => { ACTIVE_SLOT = Number(e.target.value); syncPhotoControls(); };
 $('uploadPhoto').onclick = () => { FILE_SLOT = activePhotoSlot(); };
@@ -1189,17 +1204,27 @@ function syncForm(){
 function loadImage(src){ return new Promise(res => { if (!src) return res(null); const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; }); }
 async function setImageFromFile(file, slot=0){
   if (!file || !file.type.startsWith('image/')) { toast('That file isn’t an image. Try a PNG or JPG.'); return; }
-  const url = URL.createObjectURL(file); const ok = await setImageFromSrc(url, slot); URL.revokeObjectURL(url);
+  let url, ok=false;
+  try {
+    if (file.type === 'image/png'){
+      url=await new Promise((resolve,reject)=>{ const reader=new FileReader();
+        reader.onload=()=>resolve(reader.result); reader.onerror=()=>reject(reader.error); reader.readAsDataURL(file); });
+    } else url=URL.createObjectURL(file);
+    ok=await setImageFromSrc(url,slot);
+  } catch {} finally { if (url?.startsWith('blob:')) URL.revokeObjectURL(url); }
   if (!ok) toast('Couldn’t read that image. Try a PNG or JPG.');
 }
 async function setImageFromSrc(src, slot=0){
   const design = S.design;
   const im = await loadImage(src); if (!im) return false;
-  const max = slot ? 1200 : 1600, sc = Math.min(1, max / Math.max(im.width, im.height));
-  const c = document.createElement('canvas'); c.width = Math.round(im.width*sc); c.height = Math.round(im.height*sc);
-  c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-  const data = c.toDataURL('image/png');
-  const decoded = await loadImage(data); if (!decoded) return false;
+  // Keep PNG bytes intact. Convert other formats at their native resolution.
+  let data=typeof src === 'string' && /^data:image\/png[;,]/i.test(src) ? src : null;
+  if (!data){
+    const c=document.createElement('canvas'); c.width=im.naturalWidth||im.width; c.height=im.naturalHeight||im.height;
+    c.getContext('2d').drawImage(im,0,0); data=c.toDataURL('image/png');
+    if (!data.startsWith('data:image/png')) return false;
+  }
+  const decoded=data===src ? im : await loadImage(data); if (!decoded) return false;
   PhotoLayout.reset(S, design, slot);
   if (slot){ S.extra = S.extra || []; S.extra[slot-1] = {src:data}; EXTRA_IMG[slot-1] = decoded; renderSlots(); }
   else { S.img = data; IMG = decoded; }
@@ -1548,7 +1573,7 @@ $('iconFiles').onchange = async e => {
     iconStatus(`Reading ${found.length} icons…`);
     const next = {...ICON_SRC};
     for (const a of found){ const d = await toIconData(await best[a].getBlob()); if (d) next[a] = d; }
-    if (!store.set('aethercard.icons', {...store.get('aethercard.icons', {}), ...Object.fromEntries(found.map(a => [a,next[a]]))})){ iconStatus('Your browser storage is full. Delete a saved card and try again.', 'err'); return; }
+    if (!store.set('aethercard.icons', {...store.get('aethercard.icons', {}), ...Object.fromEntries(found.map(a => [a,next[a]]))}) || !await store.flush('aethercard.icons')){ iconStatus('Your browser storage is full. Delete a saved card and try again.', 'err'); return; }
     S.iconSet = 'custom'; $('iconSet').value = 'custom';
     await loadIcons(); S.jobIcons = true; $('jobIcons').checked = true; renderPickerIcons(); update();
     const missing = JOBS.filter(j => !JOB_ICON[j[0]]).map(j => j[1]);
@@ -1558,7 +1583,7 @@ $('iconFiles').onchange = async e => {
 $('iconClear').onclick = async () => {
   if (!Object.keys(store.get('aethercard.icons', {})).length) return;
   if (!confirm(Locale.t('Remove imported icon overrides?'))) return;
-  store.set('aethercard.icons', {});
+  if (!store.set('aethercard.icons', {}) || !await store.flush('aethercard.icons')){ iconStatus('Couldn’t remove imported icons. Please try again.', 'err'); return; }
   if (S.iconSet === 'custom') S.iconSet = DEFAULT_ICON_SET;
   $('iconSet').value = S.iconSet;
   await loadIcons(); renderPickerIcons(); update();
@@ -1581,7 +1606,7 @@ function renderPickerIcons(){
 
 // Library
 const LIB = 'aethercard.cards';
-const lib = () => store.get(LIB, []);
+const lib = () => [...store.get(LIB, [])];
 // Keep a compact fingerprint so photos are not duplicated in browser storage.
 function cardFingerprint(card){
   const {id,thumb,saved,...content}=card;
@@ -1596,14 +1621,15 @@ function setCleanCardKey(key){ cleanCardKey=key; store.set('aethercard.clean', {
 function hasUnsavedChanges(){ return cleanCardKey === null || cardFingerprint(S) !== cleanCardKey; }
 function libCount(){ const n = lib().length; $('libCount').textContent = n ? `(${n})` : ''; }
 function thumb(s){ const c = document.createElement('canvas'); renderTo(c, s, 360/DESIGNS[s.design].W); return c.toDataURL('image/jpeg', .75); }
-function saveCurrentCard(){
+async function saveCurrentCard(){
+  const current=S;
   const cards=lib(), id=S.id || 'c'+Date.now().toString(36);
   let entry;
   try { entry={...S,id,thumb:thumb(S),saved:Date.now()}; }
   catch { toast('Couldn’t save the card. Please try again.'); return false; }
   const i=cards.findIndex(c => c.id === id); if (i >= 0) cards[i]=entry; else cards.unshift(entry);
-  if (!store.set(LIB,cards)){ toast('Storage is full. Delete a saved card and try again.'); return false; }
-  S.id=id; setCleanCardKey(cardFingerprint(S));
+  if (!store.set(LIB,cards) || !await store.flush(LIB)){ toast('Storage is full. Delete a saved card and try again.'); return false; }
+  if (S === current){ S.id=id; setCleanCardKey(cardFingerprint(entry)); }
   toast(i >= 0 ? 'Card updated' : 'Card saved to My cards');
   store.set('aethercard.draft', {...S});
   libCount();
@@ -1624,7 +1650,9 @@ function openLib(){
     f.querySelector('img').onclick = () => open(false);
     f.querySelector('[data-a=open]').onclick = () => open(false);
     f.querySelector('[data-a=dup]').onclick = () => open(true);
-    f.querySelector('[data-a=del]').onclick = () => { if (!confirm(`Delete “${c.name || 'Untitled'}”?`)) return; store.set(LIB, lib().filter(x => x.id !== c.id)); if (S.id === c.id){ S.id = null; setCleanCardKey(null); } libCount(); openLib(); };
+    f.querySelector('[data-a=del]').onclick = async () => { if (!confirm(`Delete “${c.name || 'Untitled'}”?`)) return;
+      if (!store.set(LIB,lib().filter(x=>x.id!==c.id)) || !await store.flush(LIB)){ toast('Couldn’t delete the card. Please try again.'); return; }
+      if (S.id===c.id){ S.id=null; setCleanCardKey(null); } libCount(); openLib(); };
     grid.append(f);
   });
   if (!$('libDialog').open) $('libDialog').showModal();
@@ -1638,7 +1666,7 @@ function createNewCard(){
 $('btnNew').onclick = () => { if (hasUnsavedChanges()) $('newCardDialog').showModal(); else createNewCard(); };
 $('newCardCancel').onclick = () => $('newCardDialog').close();
 $('newCardDiscard').onclick = () => { $('newCardDialog').close(); createNewCard(); };
-$('newCardSave').onclick = () => { const saved=saveCurrentCard(); $('newCardDialog').close(); if (saved) createNewCard(); };
+$('newCardSave').onclick = async () => { const saved=await saveCurrentCard(); $('newCardDialog').close(); if (saved) createNewCard(); };
 $('btnClear').onclick = () => { S = {...BLANK(), id:S.id, stickers:S.stickers, design:S.design, accent:S.accent, font:S.font, img:S.img, extra:S.extra, photoLayouts:S.photoLayouts, iconSet:S.iconSet, look:S.look, collage:S.collage, seamless:S.seamless, copyright:S.copyright}; syncForm(); update(); };
 
 // Export
@@ -1776,6 +1804,7 @@ document.addEventListener('aethercard:language', () => {
 
 // Boot
 (async () => {
+  await store.init();
   const draft = store.get('aethercard.draft', null);
   if (draft) S = hydrateCard(draft);
   if (!DESIGNS[S.design]) S.design = 'aetheryte';
