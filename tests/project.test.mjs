@@ -1,10 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
-import { Script } from 'node:vm';
+import { Script, runInNewContext } from 'node:vm';
 
 const publicRoot = new URL('../public/', import.meta.url);
 const read = path => readFile(new URL(path, publicRoot), 'utf8');
+
+test('removed jobs cannot be selected or restored from older cards', async () => {
+  const app=await read('scripts/app.js');
+  const jobData=app.slice(app.indexOf('const ROLES ='),app.indexOf('const JOB_BY_NAME'));
+  const hydrate=app.slice(app.indexOf('function hydrateCard('),app.indexOf('function activePhotoSlot('));
+  const scope={BLANK:()=>({mainJob:'',subJobs:[],levels:{}}),DESIGNS:{},PhotoLayout:{migrate:card=>card}};
+  runInNewContext(jobData+'; globalThis.jobs=JOB;',scope);
+  scope.JOB=scope.jobs;
+  runInNewContext(hydrate+'; globalThis.restore=hydrateCard;',scope);
+  assert.equal(scope.JOB.BAS,undefined);
+  const card=scope.restore({mainJob:'BAS',subJobs:['BAS','SGE'],levels:{BAS:90,SGE:100}});
+  assert.equal(card.mainJob,'');
+  assert.deepEqual(Array.from(card.subJobs),['SGE']);
+  assert.deepEqual(Object.keys(card.levels),['SGE']);
+  assert.equal(scope.restore({mainJob:'WHM'}).mainJob,'WHM');
+});
 
 test('application scripts parse as classic browser scripts', async () => {
   for (const path of ['scripts/icon-assets.js', 'scripts/icon-layout.js', 'scripts/photo-layout.js', 'scripts/locale.js', 'scripts/app.js']) {

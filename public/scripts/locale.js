@@ -164,7 +164,6 @@ Paladin|ナイト|Paladin|Paladin
 Warrior|戦士|Guerrier|Krieger
 Dark Knight|暗黒騎士|Chevalier noir|Dunkelritter
 Gunbreaker|ガンブレイカー|Pistosabreur|Revolverklinge
-Bastion|バスティオン|Bastion|Bastion
 White Mage|白魔道士|Mage blanc|Weißmagier
 Scholar|学者|Érudit|Gelehrter
 Astrologian|占星術師|Astromancien|Astrologe

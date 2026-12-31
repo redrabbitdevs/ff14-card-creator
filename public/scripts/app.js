@@ -21,7 +21,6 @@ const ROLES = {
 };
 const JOBS = [
  ['PLD','Paladin','tank'],['WAR','Warrior','tank'],['DRK','Dark Knight','tank'],['GNB','Gunbreaker','tank'],
- ['BAS','Bastion','tank','Bastion','Evercold (8.0), January 2027'],
  /* Evercold physical ranged DPS: add here once revealed (Fan Festival Tokyo, Oct 31 2026) */
  ['WHM','White Mage','healer'],['SCH','Scholar','healer'],['AST','Astrologian','healer'],['SGE','Sage','healer'],
  ['MNK','Monk','dps'],['DRG','Dragoon','dps'],['NIN','Ninja','dps'],['SAM','Samurai','dps'],['RPR','Reaper','dps'],['VPR','Viper','dps'],
@@ -1109,6 +1108,9 @@ function syncChips(){
 // Placement is independent for every design and every collage photo.
 function hydrateCard(raw){
   const card = {...BLANK(), ...raw};
+  if (!JOB[card.mainJob]) card.mainJob = '';
+  card.subJobs = (Array.isArray(card.subJobs) ? card.subJobs : []).filter(j => JOB[j]);
+  card.levels = Object.fromEntries(Object.entries(card.levels || {}).filter(([j]) => JOB[j]));
   if (!Object.hasOwn(raw, 'photoLayouts')) delete card.photoLayouts;
   return PhotoLayout.migrate(card, Object.keys(DESIGNS));
 }
