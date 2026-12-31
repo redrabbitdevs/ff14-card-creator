@@ -2,6 +2,7 @@
 (function(root){
   const rows = `Language|言語|Langue|Sprache
 character cards for Eorzea|エオルゼアのキャラクターカード|Cartes de personnage pour Éorzéa|Charakterkarten für Eorzea
+Made by|制作|Créé par|Erstellt von
 New card|新しいカード|Nouvelle carte|Neue Karte
 Share to X|Xで共有|Partager sur X|Auf X teilen
 Unsaved changes|未保存の変更|Modifications non enregistrées|Ungespeicherte Änderungen
