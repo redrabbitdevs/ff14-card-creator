@@ -1198,7 +1198,7 @@ async function setImageFromSrc(src, slot=0){
   const max = slot ? 1200 : 1600, sc = Math.min(1, max / Math.max(im.width, im.height));
   const c = document.createElement('canvas'); c.width = Math.round(im.width*sc); c.height = Math.round(im.height*sc);
   c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-  const data = c.toDataURL('image/jpeg', slot ? .86 : .9);
+  const data = c.toDataURL('image/png');
   const decoded = await loadImage(data); if (!decoded) return false;
   PhotoLayout.reset(S, design, slot);
   if (slot){ S.extra = S.extra || []; S.extra[slot-1] = {src:data}; EXTRA_IMG[slot-1] = decoded; renderSlots(); }
