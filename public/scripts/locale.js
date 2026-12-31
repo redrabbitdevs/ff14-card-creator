@@ -1,7 +1,6 @@
 // UI and built-in card vocabulary. Saved values remain language independent.
 (function(root){
   const rows = `Language|言語|Langue|Sprache
-character cards for Eorzea|エオルゼアのキャラクターカード|Cartes de personnage pour Éorzéa|Charakterkarten für Eorzea
 Made by|制作|Créé par|Erstellt von
 New card|新しいカード|Nouvelle carte|Neue Karte
 Share to X|Xで共有|Partager sur X|Auf X teilen

@@ -91,8 +91,8 @@ input[type=range]{width:100%;accent-color:var(--crystal)}
 .dc{font-size:12px;color:var(--crystal);line-height:16px}
 .dc:empty{display:none}
 
-.actions{position:fixed;left:0;bottom:0;width:440px;max-width:100%;display:flex;gap:10px;padding:12px 18px calc(12px + env(safe-area-inset-bottom,0px));background:var(--panel);border-top:1px solid var(--line);border-right:1px solid var(--line);z-index:5}
-.actions .btn{flex:1;padding:11px}
+.actions{position:fixed;left:0;bottom:0;width:440px;max-width:100%;display:flex;gap:6px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:var(--panel);border-top:1px solid var(--line);border-right:1px solid var(--line);z-index:5}
+.actions .btn{flex:1;min-width:0;min-height:40px;padding:6px 4px;font-size:13px;line-height:1.2;white-space:normal;text-align:center;justify-content:center}
 
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:0;width:min(720px,94vw);max-height:86vh}
 dialog::backdrop{background:rgba(8,12,24,.6)}
@@ -147,7 +147,6 @@ code.snip{display:block;max-height:70px;overflow:auto;font-size:11px;background:
   #preview{max-height:38vh;box-shadow:0 8px 24px rgba(10,15,35,.3)}
   .controls{border-right:none;padding-bottom:120px}
   .actions{width:100%;border-right:none}
-  header.top .brand small{display:none}
   .toast{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
 }
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}

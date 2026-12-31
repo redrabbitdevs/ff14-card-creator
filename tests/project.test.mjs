@@ -55,4 +55,8 @@ test('X sharing opens a composer with the public site URL', async () => {
   assert.equal(url.searchParams.get('url'),'https://redrabbitdevs.github.io/ff14-card-creator/');
   assert.match(link[2],/target="_blank"/);
   assert.match(link[2],/rel="noopener noreferrer"/);
+  const actions=html.match(/<div class="actions">([\s\S]*?)<\/div>/)[1];
+  assert.ok(actions.indexOf('id="btnSave"') < actions.indexOf('class="btn share-x"'));
+  assert.ok(actions.indexOf('class="btn share-x"') < actions.indexOf('id="btnExport"'));
+  assert.ok(!html.includes('character cards for Eorzea'));
 });
