@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 
 const publicRoot = new URL('../public/', import.meta.url);
 const read = path => readFile(new URL(path, publicRoot), 'utf8');
-const tags = '#FF14 #FF14キャラカード';
+const tags = '\n\n#FF14 #FF14キャラカード';
 const site = 'https://redrabbitdevs.github.io/ff14-card-creator/';
 
 test('header links to the creator’s Ko-fi page', async () => {

@@ -52,7 +52,7 @@ test('X sharing opens a composer with hashtags and no site URL', async () => {
   assert.ok(link);
   const url=new URL(link[1]);
   assert.equal(url.origin+url.pathname,'https://x.com/intent/tweet');
-  assert.equal(url.searchParams.get('text'),'#FF14 #FF14キャラカード');
+  assert.equal(url.searchParams.get('text'),'\n\n#FF14 #FF14キャラカード');
   assert.equal(url.searchParams.has('url'),false);
   const composer=html.match(/id="shareOpenX" href="([^"]+)"/);
   assert.equal(new URL(composer[1]).href,url.href);

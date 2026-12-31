@@ -1,6 +1,8 @@
 # Aethercard
 
-A browser-based Final Fantasy XIV character card editor, organized from the supplied standalone HTML. Create cards with themed layouts, portraits, job icons, stickers, and character details. Preview the canvas live and export images, video where supported, or portable card ZIPs.
+A browser-based Final Fantasy XIV (FF14 / FFXIV) character card editor. Create cards with themed layouts, portraits, job icons, stickers, and character details. Preview the canvas live and export images, video where supported, or portable card ZIPs.
+
+**Try it online** at [Aethercard](https://redrabbitdevs.github.io/ff14-card-creator/). Support the project on [Ko-fi](https://ko-fi.com/redrabbitdevs).
 
 ## Run locally
 
@@ -31,6 +33,10 @@ For static hosting, run the build and deploy the contents of `public/`. The bund
 - Lodestone text or bookmark import with local parsing.
 - PNG previews, browser-dependent video export, and ZIP import/export with images and icons.
 - Share to X prepares the visible card side as a PNG and opens the composer with #FF14 and #FF14キャラカード. Supported devices can share the image and hashtags through the system share sheet. The X composer link copies the image when clipboard access is available, so you can paste it into the post. You can also download the PNG and attach it manually.
+
+## Sharing on X
+
+The X composer is prefilled with `#FF14 #FF14キャラカード`, with two line breaks before the hashtags to leave room for your own text. The site URL is left out of the post. Use the device share sheet where available, or paste the copied card image into the composer with Ctrl+V or Cmd+V. If clipboard access is unavailable, download the PNG and attach it in X.
 
 ## Project layout
 
