@@ -27,7 +27,7 @@ header.top{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:1
 .brand{font-family:var(--display);font-size:22px;letter-spacing:.02em;display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-right:auto}
 .brand svg{flex:none}
 .brand small{font-family:var(--ui);font-size:13px;color:var(--muted);letter-spacing:0}
-.brand-credit{border-left:1px solid var(--line);padding-left:10px}
+.credit-diamond{color:var(--crystal);font-size:10px;vertical-align:1px;margin-right:4px}
 .btn{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:8px 14px;cursor:pointer;white-space:nowrap}
 .btn:hover{border-color:var(--crystal)}
 .btn.primary{background:var(--crystal);color:var(--crystal-ink);border-color:transparent;font-weight:600}
