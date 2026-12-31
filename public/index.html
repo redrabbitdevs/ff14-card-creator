@@ -4,6 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Aethercard — FFXIV character card maker</title>
+<meta name="description" content="Create and share FFXIV character cards with Aethercard. Choose from six designs and customize your screenshots, jobs, and details.">
+<link rel="canonical" href="https://redrabbitdevs.github.io/ff14-card-creator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Aethercard">
+<meta property="og:url" content="https://redrabbitdevs.github.io/ff14-card-creator/">
+<meta property="og:title" content="Aethercard — FFXIV character card maker">
+<meta property="og:description" content="Create and share FFXIV character cards with six designs, custom screenshots, and multilingual support.">
+<meta property="og:image" content="https://redrabbitdevs.github.io/ff14-card-creator/assets/social-preview-v1.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Aethercard preview showing three character card designs">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Aethercard — FFXIV character card maker">
+<meta name="twitter:description" content="Create and share FFXIV character cards with six designs, custom screenshots, and multilingual support.">
+<meta name="twitter:image" content="https://redrabbitdevs.github.io/ff14-card-creator/assets/social-preview-v1.png">
+<meta name="twitter:image:alt" content="Aethercard preview showing three character card designs">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,600;1,500&family=Marcellus&family=Outfit:wght@300;400;500;600;700&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
@@ -261,7 +278,7 @@
 
 <div class="actions">
   <button class="btn gold" id="btnSave">Save card</button>
-  <a class="btn share-x" href="https://x.com/intent/tweet?url=https%3A%2F%2Fredrabbitdevs.github.io%2Fff14-card-creator%2F" target="_blank" rel="noopener noreferrer">
+  <a class="btn share-x" href="https://x.com/intent/tweet?url=https%3A%2F%2Fredrabbitdevs.github.io%2Fff14-card-creator%2F" id="shareX" target="_blank" rel="noopener noreferrer">
     <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.9 1.2h3.7l-8.1 9.2L24 22.8h-7.4l-5.8-7.6-6.6 7.6H.5L9 13 0 1.2h7.6l5.2 6.9 6.1-6.9zm-1.3 19.4h2L6.5 3.2H4.3l13.3 17.4z"/></svg>
     Share to X
   </a>
@@ -273,6 +290,21 @@
 <dialog id="libDialog">
   <div class="dhead"><h3>My cards</h3><button class="btn small" data-close>Close</button></div>
   <div class="dbody"><div class="saved" id="savedGrid"></div></div>
+</dialog>
+
+<dialog id="shareDialog" aria-labelledby="shareTitle">
+  <div class="dhead"><h3 id="shareTitle">Share to X</h3><button class="btn small" type="button" data-close>Close</button></div>
+  <div class="dbody share-body">
+    <img id="sharePreview" alt="Current card preview" hidden>
+    <p id="shareStatus" role="status">Preparing your card…</p>
+    <p class="sub">Use the device share sheet if available, or copy or download the image and attach it in the X composer.</p>
+    <div class="row share-actions">
+      <button class="btn primary" id="shareNative" type="button" hidden>Share image and link</button>
+      <button class="btn" id="shareCopy" type="button" disabled>Copy image</button>
+      <a class="btn" id="shareDownload" aria-disabled="true">Download PNG</a>
+      <a class="btn gold" id="shareOpenX" href="https://x.com/intent/tweet?url=https%3A%2F%2Fredrabbitdevs.github.io%2Fff14-card-creator%2F" target="_blank" rel="noopener noreferrer">Open X composer</a>
+    </div>
+  </div>
 </dialog>
 
 <dialog id="exportDialog">

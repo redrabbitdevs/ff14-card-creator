@@ -102,6 +102,13 @@ dialog::backdrop{background:rgba(8,12,24,.6)}
 #newCardDialog{width:min(480px,94vw)}
 #newCardMessage{margin:0 0 18px}
 .new-card-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.share-body{display:grid;gap:12px}
+.share-body p{margin:0}
+#sharePreview{display:block;max-width:100%;max-height:42vh;object-fit:contain;justify-self:center;border-radius:8px}
+.share-actions .btn{text-decoration:none;color:var(--ink)}
+.share-actions .btn.primary{color:var(--crystal-ink)}
+.share-actions .btn.gold{color:var(--gold)}
+.share-actions [aria-disabled="true"]{opacity:.5;pointer-events:none}
 .saved{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
 .saved figure{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel2)}
 .saved img{display:block;width:100%;height:120px;object-fit:cover;cursor:pointer;background:#0002}

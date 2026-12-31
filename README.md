@@ -30,6 +30,7 @@ For static hosting, run the build and deploy the contents of `public/`. The bund
 - Character details, jobs, levels, interests, availability, and a local card library.
 - Lodestone text or bookmark import with local parsing.
 - PNG previews, browser-dependent video export, and ZIP import/export with images and icons.
+- Share to X prepares the visible card side as a PNG. Supported devices can share the image and site link through the system share sheet. Copy or download the PNG to attach it in the X composer when needed.
 
 ## Project layout
 
@@ -50,6 +51,10 @@ docs/                   Asset notes and enhancement ideas
 Cards and drafts are stored in the browser's local storage. Browser storage can be cleared or exceed its quota, so keep important cards as ZIP backups. No account or application server is required. Google Fonts is optional and uses system fallbacks if unavailable. Lodestone bookmark import runs on the profile page when the user invokes it. Video export depends on browser recording support.
 
 The original HTML's optional host-specific AI and download hooks are disabled for standalone use. Character text parsing remains local. See [asset notes](docs/ASSETS.md) for attribution and rights considerations.
+
+The site provides a static social preview through Open Graph and X Card metadata. X controls when it fetches and displays the preview. The current card image stays in the browser until you share or download it. The X composer link cannot attach a local image automatically.
+
+The bundled social preview can be regenerated with `python3 scripts/build-social-preview.py`. This optional artwork tool requires Pillow and the DejaVu fonts at `/usr/share/fonts/truetype/dejavu`.
 
 ## Future work
 

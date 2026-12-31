@@ -1669,6 +1669,66 @@ $('newCardDiscard').onclick = () => { $('newCardDialog').close(); createNewCard(
 $('newCardSave').onclick = async () => { const saved=await saveCurrentCard(); $('newCardDialog').close(); if (saved) createNewCard(); };
 $('btnClear').onclick = () => { S = {...BLANK(), id:S.id, stickers:S.stickers, design:S.design, accent:S.accent, font:S.font, img:S.img, extra:S.extra, photoLayouts:S.photoLayouts, iconSet:S.iconSet, look:S.look, collage:S.collage, seamless:S.seamless, copyright:S.copyright}; syncForm(); update(); };
 
+// Prepare a PNG locally for sharing the currently visible card side.
+let shareBlob = null, shareUrl = null, shareFile = null, shareGeneration = 0;
+const siteShareUrl = new URL($('shareX').href).searchParams.get('url');
+function shareStatus(message){ $('shareStatus').textContent = Locale.t(message); }
+function clearSharePreview(){
+  ++shareGeneration;
+  shareBlob = null; shareFile = null;
+  if (shareUrl) URL.revokeObjectURL(shareUrl);
+  shareUrl = null;
+  $('sharePreview').hidden = true; $('sharePreview').removeAttribute('src');
+  $('shareDownload').removeAttribute('href'); $('shareDownload').setAttribute('aria-disabled','true');
+  $('shareCopy').disabled = true; $('shareNative').hidden = true;
+}
+$('shareDialog').addEventListener('close', clearSharePreview);
+$('shareX').addEventListener('click', async event => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  clearSharePreview();
+  const generation = shareGeneration, dialog = $('shareDialog'), card = S, side = SIDE;
+  dialog.showModal(); shareStatus('Preparing your card…');
+  try {
+    await document.fonts.ready;
+    if (!dialog.open || generation !== shareGeneration) return;
+    const canvas = document.createElement('canvas');
+    renderTo(canvas, card, 1, -1, side, (card.anim || 'off') !== 'off' ? 1.2 : null);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    if (!dialog.open || generation !== shareGeneration) return;
+    if (!blob) throw new Error('PNG unavailable');
+    shareBlob = blob; shareUrl = URL.createObjectURL(blob);
+    const base = ((card.name || 'character').replace(/[^\p{L}\p{N}'\- ]/gu,'').trim().replace(/\s+/g,'-') || 'character');
+    const filename = base + '-card' + (DESIGNS[card.design].back ? '-' + side : '') + '.png';
+    $('sharePreview').src = shareUrl; $('sharePreview').hidden = false;
+    $('shareDownload').href = shareUrl; $('shareDownload').download = filename;
+    $('shareDownload').setAttribute('aria-disabled','false');
+    $('shareCopy').disabled = !(navigator.clipboard?.write && typeof ClipboardItem !== 'undefined');
+    if (typeof File !== 'undefined') {
+      shareFile = new File([blob], filename, {type:'image/png'});
+      const data = {files:[shareFile], title:'Aethercard', url:siteShareUrl};
+      try { $('shareNative').hidden = !(navigator.share && navigator.canShare && navigator.canShare(data)); } catch {}
+    }
+    shareStatus('Card ready to share.');
+  } catch {
+    if (dialog.open && generation === shareGeneration) shareStatus('Couldn’t prepare the card. Please try again.');
+  }
+});
+$('shareNative').onclick = async () => {
+  if (!shareFile) return;
+  try { await navigator.share({files:[shareFile], title:'Aethercard', url:siteShareUrl}); }
+  catch (error) {
+    if (error.name !== 'AbortError') shareStatus('Sharing isn’t available. Copy or download the image instead.');
+  }
+};
+$('shareCopy').onclick = async () => {
+  if (!shareBlob) return;
+  try {
+    await navigator.clipboard.write([new ClipboardItem({'image/png':shareBlob})]);
+    shareStatus('Image copied. Open X and paste it into the post.');
+  } catch { shareStatus('Couldn’t copy the image. Download the PNG instead.'); }
+};
+
 // Export
 let DL = null;
 

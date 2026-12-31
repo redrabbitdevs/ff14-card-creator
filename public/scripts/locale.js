@@ -4,6 +4,18 @@
 Made by|制作|Créé par|Erstellt von
 New card|新しいカード|Nouvelle carte|Neue Karte
 Share to X|Xで共有|Partager sur X|Auf X teilen
+Current card preview|現在のカードのプレビュー|Aperçu de la carte actuelle|Vorschau der aktuellen Karte
+Preparing your card…|カードを準備中…|Préparation de la carte…|Karte wird vorbereitet…
+Use the device share sheet if available, or copy or download the image and attach it in the X composer.|利用できる場合は端末の共有機能を使うか、画像をコピーまたはダウンロードしてXの投稿に添付してください。|Utilisez le partage de l’appareil si disponible, ou copiez ou téléchargez l’image pour la joindre à la publication sur X.|Nutze die Freigabefunktion des Geräts oder kopiere bzw. lade das Bild herunter und füge es dem Beitrag auf X hinzu.
+Share image and link|画像とリンクを共有|Partager l’image et le lien|Bild und Link teilen
+Copy image|画像をコピー|Copier l’image|Bild kopieren
+Download PNG|PNGをダウンロード|Télécharger le PNG|PNG herunterladen
+Open X composer|Xの投稿画面を開く|Ouvrir la publication sur X|X-Beitragsfenster öffnen
+Card ready to share.|カードを共有できます。|La carte est prête à être partagée.|Die Karte kann geteilt werden.
+Couldn’t prepare the card. Please try again.|カードを準備できませんでした。もう一度お試しください。|Impossible de préparer la carte. Réessayez.|Die Karte konnte nicht vorbereitet werden. Bitte erneut versuchen.
+Sharing isn’t available. Copy or download the image instead.|共有を利用できません。画像をコピーまたはダウンロードしてください。|Le partage est indisponible. Copiez ou téléchargez l’image.|Teilen ist nicht verfügbar. Kopiere das Bild oder lade es herunter.
+Image copied. Open X and paste it into the post.|画像をコピーしました。Xを開いて投稿に貼り付けてください。|Image copiée. Ouvrez X et collez-la dans la publication.|Bild kopiert. Öffne X und füge es in den Beitrag ein.
+Couldn’t copy the image. Download the PNG instead.|画像をコピーできませんでした。PNGをダウンロードしてください。|Impossible de copier l’image. Téléchargez le PNG.|Das Bild konnte nicht kopiert werden. Lade die PNG-Datei herunter.
 Unsaved changes|未保存の変更|Modifications non enregistrées|Ungespeicherte Änderungen
 This card has changes. Save it before creating a new card?|このカードには変更があります。新しいカードを作成する前に保存しますか？|Cette carte a été modifiée. L’enregistrer avant de créer une nouvelle carte ?|Diese Karte wurde geändert. Vor dem Erstellen einer neuen Karte speichern?
 Cancel|キャンセル|Annuler|Abbrechen
@@ -412,11 +424,11 @@ Bubbles|泡|Bulles|Blasen`;
       originals.set(node,{source,output:result});
       if (node.data!==result) node.data=result;
     }
-    const elements=rootNode.nodeType===1 ? [rootNode,...rootNode.querySelectorAll('[title],[aria-label],[placeholder],[label]')] : [];
+    const elements=rootNode.nodeType===1 ? [rootNode,...rootNode.querySelectorAll('[title],[aria-label],[placeholder],[label],[alt]')] : [];
     for (const el of elements){
       if (el.closest('[data-user-text],code')) continue;
       let state=attrs.get(el); if (!state) { state={}; attrs.set(el,state); }
-      for (const name of ['title','aria-label','placeholder','label']){
+      for (const name of ['title','aria-label','placeholder','label','alt']){
         if (!el.hasAttribute(name)) continue;
         const current=el.getAttribute(name), prior=state[name];
         const source=prior && current===prior.output ? prior.source : current;
@@ -446,7 +458,7 @@ Bubbles|泡|Bulles|Blasen`;
       }
     });
     observer.observe(document.body,{subtree:true,childList:true,characterData:true,
-      attributes:true,attributeFilter:['title','aria-label','placeholder','label']});
+      attributes:true,attributeFilter:['title','aria-label','placeholder','label','alt']});
     select.addEventListener('change',() => {
       if (set(select.value)){
         apply(document.body);
