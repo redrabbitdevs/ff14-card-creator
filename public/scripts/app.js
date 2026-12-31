@@ -1681,6 +1681,7 @@ function clearSharePreview(){
   $('sharePreview').hidden = true; $('sharePreview').removeAttribute('src');
   $('shareDownload').removeAttribute('href'); $('shareDownload').setAttribute('aria-disabled','true');
   $('shareCopy').disabled = true; $('shareNative').hidden = true;
+  $('sharePasteHint').hidden = true; $('shareOpenXLabel').textContent = 'Open X composer';
 }
 $('shareDialog').addEventListener('close', clearSharePreview);
 $('shareX').addEventListener('click', async event => {
@@ -1704,6 +1705,10 @@ $('shareX').addEventListener('click', async event => {
     $('shareDownload').href = shareUrl; $('shareDownload').download = filename;
     $('shareDownload').setAttribute('aria-disabled','false');
     $('shareCopy').disabled = !(navigator.clipboard?.write && typeof ClipboardItem !== 'undefined');
+    if (!$('shareCopy').disabled){
+      $('shareOpenXLabel').textContent = 'Copy image and open X';
+      $('sharePasteHint').hidden = false;
+    }
     if (typeof File !== 'undefined') {
       shareFile = new File([blob], filename, {type:'image/png'});
       const data = {files:[shareFile], title:'Aethercard', url:siteShareUrl};
@@ -1728,6 +1733,15 @@ $('shareCopy').onclick = async () => {
     shareStatus('Image copied. Open X and paste it into the post.');
   } catch { shareStatus('Couldn’t copy the image. Download the PNG instead.'); }
 };
+$('shareOpenX').addEventListener('click', () => {
+  if (!shareBlob || $('shareCopy').disabled) return;
+  // Start the clipboard write during the click. The link opens X normally.
+  try {
+    navigator.clipboard.write([new ClipboardItem({'image/png':shareBlob})])
+      .then(() => shareStatus('Image copied. Open X and paste it into the post.'))
+      .catch(() => shareStatus('Couldn’t copy the image. Download the PNG instead.'));
+  } catch { shareStatus('Couldn’t copy the image. Download the PNG instead.'); }
+});
 
 // Export
 let DL = null;

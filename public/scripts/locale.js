@@ -4,9 +4,13 @@
 Made by|制作|Créé par|Erstellt von
 New card|新しいカード|Nouvelle carte|Neue Karte
 Share to X|Xで共有|Partager sur X|Auf X teilen
+Support on Ko-fi|Ko-fiで支援|Soutenir sur Ko-fi|Auf Ko-fi unterstützen
 Current card preview|現在のカードのプレビュー|Aperçu de la carte actuelle|Vorschau der aktuellen Karte
 Preparing your card…|カードを準備中…|Préparation de la carte…|Karte wird vorbereitet…
 Use the device share sheet if available, or copy or download the image and attach it in the X composer.|利用できる場合は端末の共有機能を使うか、画像をコピーまたはダウンロードしてXの投稿に添付してください。|Utilisez le partage de l’appareil si disponible, ou copiez ou téléchargez l’image pour la joindre à la publication sur X.|Nutze die Freigabefunktion des Geräts oder kopiere bzw. lade das Bild herunter und füge es dem Beitrag auf X hinzu.
+Use the device share sheet if available. Otherwise, copy or download the image and attach it in the X composer.|利用できる場合は端末の共有機能を使ってください。それ以外の場合は画像をコピーまたはダウンロードしてXの投稿に添付してください。|Utilisez le partage de l’appareil si disponible. Sinon, copiez ou téléchargez l’image et joignez-la à la publication sur X.|Nutze die Freigabefunktion des Geräts, falls verfügbar. Kopiere oder lade das Bild andernfalls herunter und füge es dem Beitrag auf X hinzu.
+After X opens, paste the copied image into the post.|Xが開いたら、コピーした画像を投稿に貼り付けてください。|Une fois X ouvert, collez l’image copiée dans la publication.|Füge das kopierte Bild nach dem Öffnen von X in den Beitrag ein.
+Copy image and open X|画像をコピーしてXを開く|Copier l’image et ouvrir X|Bild kopieren und X öffnen
 Share image and link|画像とリンクを共有|Partager l’image et le lien|Bild und Link teilen
 Copy image|画像をコピー|Copier l’image|Bild kopieren
 Download PNG|PNGをダウンロード|Télécharger le PNG|PNG herunterladen

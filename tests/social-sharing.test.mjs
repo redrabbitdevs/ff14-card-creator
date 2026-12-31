@@ -7,6 +7,13 @@ const publicRoot = new URL('../public/', import.meta.url);
 const read = path => readFile(new URL(path, publicRoot), 'utf8');
 const site = 'https://redrabbitdevs.github.io/ff14-card-creator/';
 
+test('header links to the creator’s Ko-fi page', async () => {
+  const html = await read('index.html');
+  const header = html.match(/<header class="top">([\s\S]*?)<\/header>/)?.[1];
+  assert.match(header, /class="btn kofi-link" href="https:\/\/ko-fi\.com\/redrabbitdevs" target="_blank" rel="noopener noreferrer"/);
+  assert.match(header, /Support on Ko-fi/);
+});
+
 test('social metadata points to a bundled 1200 by 630 PNG', async () => {
   const html = await read('index.html');
   const meta = key => html.match(new RegExp('<meta (?:property|name)="' + key + '" content="([^"]+)"'))?.[1];
@@ -67,6 +74,10 @@ test('sharing prepares the visible side locally and supports native and copy act
   assert.equal(shared[0].files[0].type, 'image/png');
   await element('shareCopy').onclick();
   assert.equal(copied[0][0].data['image/png'], png);
+  assert.equal(element('shareOpenXLabel').textContent, 'Copy image and open X');
+  assert.equal(element('sharePasteHint').hidden, false);
+  element('shareOpenX').handlers.click();
+  assert.equal(copied[1][0].data['image/png'], png);
   element('shareDialog').handlers.close();
   assert.deepEqual(revoked, ['blob:preview']);
   assert.equal(element('shareCopy').disabled, true);

@@ -28,6 +28,12 @@ header.top{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:1
 .brand svg{flex:none}
 .brand small{font-family:var(--ui);font-size:13px;color:var(--muted);letter-spacing:0}
 .credit-diamond{color:var(--crystal);font-size:10px;vertical-align:1px;margin-right:4px}
+.kofi-link{display:inline-flex;align-items:center;gap:7px;text-decoration:none;background:#ffe0d0;border-color:#e6a58c;color:#592a20;font-weight:600}
+.kofi-link:hover{background:#ffd1ba;border-color:#c4775d}
+.kofi-link svg{flex:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .kofi-link{background:#482b30;border-color:#88514b;color:#ffd0b9}:root:not([data-theme="light"]) .kofi-link:hover{background:#593337;border-color:#d18a70}}
+:root[data-theme="dark"] .kofi-link{background:#482b30;border-color:#88514b;color:#ffd0b9}
+:root[data-theme="dark"] .kofi-link:hover{background:#593337;border-color:#d18a70}
 .btn{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:8px 14px;cursor:pointer;white-space:nowrap}
 .btn:hover{border-color:var(--crystal)}
 .btn.primary{background:var(--crystal);color:var(--crystal-ink);border-color:transparent;font-weight:600}
